@@ -547,7 +547,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                             final result = await UserService.setupProfile(
                               jobField: _selectedJobField!,
                               experienceLevel: _selectedExperience!,
-                              targetRole: _selectedTargetPosition,
+                              targetRole: _selectedTargetPosition ?? '',
                               name: _usernameController.text.trim(),
                             );
 
