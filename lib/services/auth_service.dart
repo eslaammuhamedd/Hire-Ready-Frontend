@@ -28,7 +28,8 @@ class AuthService {
       return {
         'success': success,
         'message': message,
-        if (success) 'user': body['user'],
+        // Backend returns the created user object directly (flat, no wrapper).
+        if (success) 'user': body,
       };
     } catch (e) {
       return {'success': false, 'message': 'Connection error: $e'};

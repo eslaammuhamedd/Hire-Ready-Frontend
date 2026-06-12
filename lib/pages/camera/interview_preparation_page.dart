@@ -2,12 +2,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ai_interview/pages/interview_session_page.dart';
 import 'package:ai_interview/services/interview_service.dart';
-import 'package:ai_interview/services/user_service.dart';
 
 class InterviewPreparationPage extends StatefulWidget {
   final String sessionLength;
+  final int positionId;
 
-  const InterviewPreparationPage({super.key, required this.sessionLength});
+  const InterviewPreparationPage({
+    super.key,
+    required this.sessionLength,
+    required this.positionId,
+  });
 
   @override
   State<InterviewPreparationPage> createState() =>
@@ -74,14 +78,9 @@ class _InterviewPreparationPageState extends State<InterviewPreparationPage>
 
   Future<void> _startSessionCreation() async {
     try {
-      final profile = await UserService.getProfile();
-      final targetRole = profile?['target_role'] ?? 'Software Engineer';
-      final expLevel = profile?['experience_level'] ?? 'Junior';
-
       final res = await InterviewService.startSession(
-        jobPosition: targetRole,
-        experienceLevel: expLevel,
-        lengthType: widget.sessionLength,
+        positionId: widget.positionId,
+        sessionType: widget.sessionLength,
       );
 
       if (mounted) {
@@ -129,7 +128,7 @@ class _InterviewPreparationPageState extends State<InterviewPreparationPage>
         MaterialPageRoute(
           builder: (context) => InterviewSessionPage(
             sessionId: _sessionData!['session_id'],
-            questions: _sessionData!['questions'],
+            maxQuestions: _sessionData!['max_questions'] ?? 0,
           ),
         ),
       );

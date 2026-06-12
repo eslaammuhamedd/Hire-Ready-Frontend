@@ -4,28 +4,15 @@ import 'package:ai_interview/services/api_service.dart';
 
 class UserService {
   // ── Get Profile ──────────────────────────────────────────────────
+  // GET /auth/me -> flat user object:
+  // {id, name, email, experience_level, total_interviews, joined_at}
   static Future<Map<String, dynamic>?> getProfile() async {
     try {
-      final response = await ApiService.get('/users/me');
+      final response = await ApiService.get('/auth/me');
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
-        if (body['success'] == true) {
-          // The new V1 returns the user dict directly in data.
-          return body['data'] as Map<String, dynamic>?;
-        }
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  // ── Get Progress ─────────────────────────────────────────────────
-  static Future<Map<String, dynamic>?> getProgress() async {
-    try {
-      final response = await ApiService.get('/users/me/progress');
-      if (response.statusCode == 200) {
-        final body = jsonDecode(response.body);
-        if (body['success'] == true) {
-          return body['data'] as Map<String, dynamic>;
+        if (body is Map<String, dynamic>) {
+          return body;
         }
       }
     } catch (_) {}
@@ -33,6 +20,10 @@ class UserService {
   }
 
   // ── Update Profile ───────────────────────────────────────────────
+  // PATCH /auth/profile only persists `name` and `experience_level`
+  // (one of Junior|Mid|Senior). `fieldOfInterest`/`targetRole` are kept in the
+  // signature for caller compatibility but are not stored on the backend user —
+  // the desired role is chosen per-session as a JobPosition at interview start.
   static Future<Map<String, dynamic>> updateProfile({
     String? name,
     String? fieldOfInterest,
@@ -40,26 +31,27 @@ class UserService {
     String? experienceLevel,
   }) async {
     try {
-      final response = await ApiService.put(
-        '/users/me',
+      final response = await ApiService.patch(
+        '/auth/profile',
         body: {
           if (name != null) 'name': name,
-          if (fieldOfInterest != null) 'job_field': fieldOfInterest,
-          if (targetRole != null) 'target_role': targetRole,
           if (experienceLevel != null) 'experience_level': experienceLevel,
         },
       );
       final body = jsonDecode(response.body);
-      if (response.statusCode == 200 && body['success'] == true) {
+      if (response.statusCode == 200 && body is Map<String, dynamic>) {
         if (name != null && name.isNotEmpty) {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('user_name', name);
         }
-        return {'success': true, 'data': body['data']};
+        // Backend returns the updated user object flat.
+        return {'success': true, 'data': body};
       }
       return {
         'success': false,
-        'message': body['message'] ?? 'Failed to update profile'
+        'message': (body is Map<String, dynamic>)
+            ? (body['message'] ?? 'Failed to update profile')
+            : 'Failed to update profile',
       };
     } catch (e) {
       return {'success': false, 'message': 'Connection error: $e'};
@@ -67,6 +59,9 @@ class UserService {
   }
 
   // ── Setup Profile (After Registration) ───────────────────────────
+  // There is no dedicated backend endpoint. The only persistable profile field
+  // here is `experience_level` (+ name). The job field / target role are kept
+  // locally so the interview setup screen can pre-select a matching JobPosition.
   static Future<Map<String, dynamic>> setupProfile({
     required String jobField,
     required String experienceLevel,
@@ -74,32 +69,13 @@ class UserService {
     String? name,
     String? skills,
   }) async {
-    try {
-      final response = await ApiService.put(
-        '/users/profile-setup',
-        body: {
-          'job_field': jobField,
-          'experience_level': experienceLevel,
-          'target_role': targetRole,
-          if (name != null && name.isNotEmpty) 'name': name,
-          if (skills != null) 'skills': skills,
-        },
-        auth: true,
-      );
-      final body = jsonDecode(response.body);
-      if (response.statusCode == 200 && body['success'] == true) {
-        if (name != null && name.isNotEmpty) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('user_name', name);
-        }
-        return {'success': true, 'data': body['data']};
-      }
-      return {
-        'success': false,
-        'message': body['message'] ?? 'Failed to setup profile'
-      };
-    } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
-    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('job_field', jobField);
+    await prefs.setString('target_role', targetRole);
+
+    return updateProfile(
+      name: name,
+      experienceLevel: experienceLevel,
+    );
   }
 }

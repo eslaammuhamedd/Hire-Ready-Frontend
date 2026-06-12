@@ -32,44 +32,6 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
-  Future<void> _deleteSession(int sessionId) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Session'),
-        content: const Text('Are you sure you want to delete this session?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm == true) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Deleting session...')),
-        );
-      }
-      final result = await InterviewService.deleteSession(sessionId);
-      if (result['success'] == true) {
-        _loadSessions();
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to delete: ${result['message']}')),
-          );
-        }
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // Count all active/past sessions
@@ -280,21 +242,8 @@ class _HistoryPageState extends State<HistoryPage> {
                     ),
                   ],
                 ),
-                // Corner icons + badge
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (scoreInt != null) _buildScoreBadge(scoreInt),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline,
-                          color: Colors.redAccent, size: 20),
-                      onPressed: () => _deleteSession(session['id']),
-                      constraints: const BoxConstraints(),
-                      padding: EdgeInsets.zero,
-                    ),
-                  ],
-                ),
+                // Score badge
+                if (scoreInt != null) _buildScoreBadge(scoreInt),
               ],
             ),
             const SizedBox(height: 16),

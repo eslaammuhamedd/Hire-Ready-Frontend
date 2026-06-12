@@ -6,8 +6,13 @@ import 'package:ai_interview/pages/camera/interview_preparation_page.dart';
 
 class CameraAccessPage extends StatefulWidget {
   final String sessionLength;
+  final int positionId;
 
-  const CameraAccessPage({super.key, required this.sessionLength});
+  const CameraAccessPage({
+    super.key,
+    required this.sessionLength,
+    required this.positionId,
+  });
 
   @override
   State<CameraAccessPage> createState() => _CameraAccessPageState();
@@ -42,7 +47,7 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
         _cameraController = CameraController(
           camera,
           ResolutionPreset.medium,
-          enableAudio: false, // We'll handle audio separately
+          enableAudio: true, // Phase 2: record audio together with video
         );
 
         await _cameraController!.initialize();
@@ -454,17 +459,29 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
       MaterialPageRoute(
         builder: (context) => InterviewPreparationPage(
           sessionLength: widget.sessionLength,
+          positionId: widget.positionId,
         ),
       ),
     );
   }
 
   Widget _buildContinueButton(BuildContext context) {
-    // Button is enabled if permissions granted and not currently loading via API
-    final isEnabled =
-        _cameraAccessGranted && _micAccessGranted && !_isStartingSession;
+    // Phase 1 is text-only and records nothing, so camera/mic permissions are
+    // optional — don't block Continue on them.
+    final isEnabled = !_isStartingSession;
 
-    return Container(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 8),
+          child: Text(
+            'Camera & mic are optional in this version',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        Container(
       width: double.infinity,
       height: 56,
       decoration: BoxDecoration(
@@ -506,6 +523,8 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
                 ),
               ),
       ),
+        ),
+      ],
     );
   }
 }

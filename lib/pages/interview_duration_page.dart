@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ai_interview/pages/camera/camera_access_page.dart';
+import 'package:ai_interview/services/interview_service.dart';
 
 class InterviewDurationPage extends StatefulWidget {
   const InterviewDurationPage({super.key});
@@ -11,6 +12,26 @@ class InterviewDurationPage extends StatefulWidget {
 class _InterviewDurationPageState extends State<InterviewDurationPage> {
   double _sliderValue = 10.0;
   String? _selectedSession;
+
+  List<Map<String, dynamic>> _jobs = [];
+  int? _selectedJobId;
+  bool _loadingJobs = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadJobs();
+  }
+
+  Future<void> _loadJobs() async {
+    final jobs = await InterviewService.getJobs();
+    if (mounted) {
+      setState(() {
+        _jobs = jobs;
+        _loadingJobs = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +57,9 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
                     _buildSlider(),
                     const SizedBox(height: 24),
                     _buildTitleSection(),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 24),
+                    _buildJobPicker(),
+                    const SizedBox(height: 24),
                     _buildSessionCard(
                       title: 'Quick',
                       questions: '3-5 Questions',
@@ -172,6 +195,71 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
     );
   }
 
+  Widget _buildJobPicker() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Target Role',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: _loadingJobs
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 18),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 12),
+                      Text('Loading roles...'),
+                    ],
+                  ),
+                )
+              : _jobs.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 18),
+                      child: Text(
+                        'No roles available. Seed the backend job positions.',
+                        style: TextStyle(color: Colors.redAccent),
+                      ),
+                    )
+                  : DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        value: _selectedJobId,
+                        isExpanded: true,
+                        hint: const Text('Select a role'),
+                        items: _jobs
+                            .map((job) => DropdownMenuItem<int>(
+                                  value: job['id'] as int,
+                                  child: Text(
+                                    (job['title'] ?? 'Untitled').toString(),
+                                  ),
+                                ))
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() => _selectedJobId = value);
+                        },
+                      ),
+                    ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildSessionCard({
     required String title,
     required String questions,
@@ -283,7 +371,7 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
   }
 
   Widget _buildNextButton(BuildContext context) {
-    final isEnabled = _selectedSession != null;
+    final isEnabled = _selectedSession != null && _selectedJobId != null;
     final buttonColor = isEnabled ? const Color(0xFF1E83FF) : Colors.grey[600]!;
 
     return Container(
@@ -308,6 +396,7 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
                   MaterialPageRoute(
                     builder: (context) => CameraAccessPage(
                       sessionLength: _selectedSession!,
+                      positionId: _selectedJobId!,
                     ),
                   ),
                 );

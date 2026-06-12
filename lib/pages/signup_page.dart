@@ -55,10 +55,10 @@ class _SignUpPageState extends State<SignUpPage> {
       return;
     }
 
-    if (password.length < 6) {
+    if (password.length < 8) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Password must be at least 6 characters'),
+          content: Text('Password must be at least 8 characters'),
           backgroundColor: Colors.red,
         ),
       );
@@ -359,32 +359,34 @@ class _SignUpPageState extends State<SignUpPage> {
                     border: Border.all(color: Colors.grey[300]!, width: 1),
                   ),
                   child: ElevatedButton(
-                    onPressed: () {
-                      // Handle Google sign-up
-                    },
+                    onPressed: null, // Social sign-up deferred to phase 2.
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
+                      disabledBackgroundColor: Colors.white,
                       shadowColor: Colors.transparent,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Image.asset(AppIcons.icGoogle, height: 24, width: 24),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Sign up with Google',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black,
+                    child: Opacity(
+                      opacity: 0.45,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(AppIcons.icGoogle, height: 24, width: 24),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'Google — coming soon',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -399,32 +401,34 @@ class _SignUpPageState extends State<SignUpPage> {
                     border: Border.all(color: Colors.grey[300]!, width: 1),
                   ),
                   child: ElevatedButton(
-                    onPressed: () {
-                      // Handle Facebook sign-up
-                    },
+                    onPressed: null, // Social sign-up deferred to phase 2.
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
+                      disabledBackgroundColor: Colors.white,
                       shadowColor: Colors.transparent,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Image.asset(AppIcons.icFacebook, height: 24, width: 24),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Sign up with Facebook',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black,
+                    child: Opacity(
+                      opacity: 0.45,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(AppIcons.icFacebook, height: 24, width: 24),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'Facebook — coming soon',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

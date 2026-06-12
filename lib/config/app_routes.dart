@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:ai_interview/pages/splash_screen.dart';
 import 'package:ai_interview/pages/welcome_page.dart';
 import 'package:ai_interview/pages/home_page.dart';
@@ -13,6 +14,11 @@ import 'package:ai_interview/pages/progress_page.dart';
 import 'package:ai_interview/pages/history_page.dart';
 
 class AppRoutes {
+  // Global navigator key so non-widget code (e.g. ApiService) can navigate —
+  // used to bounce the user back to login on a 401.
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
   static final pages = {
     '/': (context) => const SplashScreen(),
     '/welcome': (context) => const WelcomePage(),

@@ -288,32 +288,34 @@ class _LoginPageState extends State<LoginPage> {
                     border: Border.all(color: Colors.grey[300]!, width: 1),
                   ),
                   child: ElevatedButton(
-                    onPressed: () {
-                      _handleGoogleLogin();
-                    },
+                    onPressed: null, // Social sign-in deferred to phase 2.
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
+                      disabledBackgroundColor: Colors.white,
                       shadowColor: Colors.transparent,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Image.asset(AppIcons.icGoogle, height: 24, width: 24),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Sign in with Google',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black,
+                    child: Opacity(
+                      opacity: 0.45,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(AppIcons.icGoogle, height: 24, width: 24),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'Google — coming soon',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -328,32 +330,34 @@ class _LoginPageState extends State<LoginPage> {
                     border: Border.all(color: Colors.grey[300]!, width: 1),
                   ),
                   child: ElevatedButton(
-                    onPressed: () {
-                      _handleFacebookLogin();
-                    },
+                    onPressed: null, // Social sign-in deferred to phase 2.
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
+                      disabledBackgroundColor: Colors.white,
                       shadowColor: Colors.transparent,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Image.asset(AppIcons.icFacebook, height: 24, width: 24),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Sign in with Facebook',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black,
+                    child: Opacity(
+                      opacity: 0.45,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(AppIcons.icFacebook, height: 24, width: 24),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'Facebook — coming soon',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -397,201 +401,9 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Future<void> _handleGoogleLogin() async {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(24.0),
-                child: Column(
-                  children: [
-                    Text(
-                      'Sign in with Google',
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'Choose an account to continue to AI Interview',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black, fontSize: 14),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              _buildGoogleAccountItem(
-                'Fatma Hesham',
-                'fatma.hesham@gmail.com',
-                Colors.blue,
-                'F',
-              ),
-              const Divider(height: 1),
-              _buildGoogleAccountItem(
-                'Amel',
-                'amel.abdelrahman@gmail.com',
-                Colors.purple,
-                'A',
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading:
-                    const Icon(Icons.person_add_alt, color: Colors.black54),
-                title: const Text(
-                  'Add another account',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w500, color: Colors.black),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                },
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildGoogleAccountItem(
-      String name, String email, Color color, String initial) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: color,
-        child: Text(
-          initial,
-          style: const TextStyle(color: Colors.white),
-        ),
-      ),
-      title: Text(
-        name,
-        style:
-            const TextStyle(fontWeight: FontWeight.w500, color: Colors.black),
-      ),
-      subtitle: Text(
-        email,
-        style: const TextStyle(color: Colors.black),
-      ),
-      onTap: () {
-        Navigator.pop(context);
-        _simulateLoginSuccess('Google');
-      },
-    );
-  }
-
-  Future<void> _handleFacebookLogin() async {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.facebook,
-                  color: Color(0xFF1877F2),
-                  size: 60,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Log in with Facebook',
-                  style: TextStyle(
-                    fontSize: 20,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Continue as Fatma?',
-                  style: TextStyle(fontSize: 16, color: Colors.black),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              const Color.fromARGB(255, 227, 225, 225),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(color: Colors.black87),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1877F2),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: () {
-                          Navigator.pop(context);
-                          _simulateLoginSuccess('Facebook');
-                        },
-                        child: const Text(
-                          'Continue',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  void _simulateLoginSuccess(String provider) {
-    // Show loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return const Center(child: CircularProgressIndicator());
-      },
-    );
-
-    // Simulate network delay
-    Future.delayed(const Duration(seconds: 2), () {
-      Navigator.pop(context); // Close loading dialog
-
-      // Navigate to HomePage
-      Navigator.pushReplacementNamed(context, AppRoutes.home);
-    });
-  }
+  // Social sign-in (Google/Facebook) is deferred to phase 2; the buttons above
+  // are disabled. No client-side stub here — a fake login would leave the app
+  // without a JWT and strand the user.
 
   void _showLogoutDialog(BuildContext context) {
     showDialog(
