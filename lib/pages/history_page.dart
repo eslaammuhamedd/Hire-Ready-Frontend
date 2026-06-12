@@ -32,6 +32,48 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
+  Future<void> _deleteSession(int sessionId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete session?'),
+        content: const Text(
+          'This will remove the session and its report from your history.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    final result = await InterviewService.deleteSession(sessionId);
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      await _loadSessions();
+      return;
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Failed to delete: ${result['message'] ?? 'Could not delete session'}',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Count all active/past sessions
@@ -242,8 +284,19 @@ class _HistoryPageState extends State<HistoryPage> {
                     ),
                   ],
                 ),
-                // Score badge
-                if (scoreInt != null) _buildScoreBadge(scoreInt),
+                Row(
+                  children: [
+                    if (scoreInt != null) _buildScoreBadge(scoreInt),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      color: Colors.redAccent,
+                      iconSize: 20,
+                      tooltip: 'Delete session',
+                      onPressed: () => _deleteSession(session['id'] as int),
+                    ),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 16),

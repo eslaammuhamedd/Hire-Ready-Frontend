@@ -182,6 +182,22 @@ class InterviewService {
     }
   }
 
+  static Future<Map<String, dynamic>> deleteSession(int sessionId) async {
+    try {
+      final res = await ApiService.delete('/sessions/$sessionId');
+      if (res.statusCode == 200) return {'success': true};
+      final body = jsonDecode(res.body);
+      return {
+        'success': false,
+        'message': (body is Map<String, dynamic>)
+            ? (body['message'] ?? 'Could not delete session')
+            : 'Could not delete session',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
   // ── Feedback / report ───────────────────────────────────────────────
   // GET /sessions/<id>/report, mapped to the feedback UI's expected shape.
   // Backend per-answer feedback fields are stored as plain strings, so each
