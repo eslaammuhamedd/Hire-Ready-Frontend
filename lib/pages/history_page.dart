@@ -288,12 +288,18 @@ class _HistoryPageState extends State<HistoryPage> {
                   children: [
                     if (scoreInt != null) _buildScoreBadge(scoreInt),
                     const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      color: Colors.redAccent,
-                      iconSize: 20,
-                      tooltip: 'Delete session',
-                      onPressed: () => _deleteSession(session['id'] as int),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0x1AFF5252),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        color: Colors.redAccent,
+                        iconSize: 20,
+                        tooltip: 'Delete session',
+                        onPressed: () => _deleteSession(session['id'] as int),
+                      ),
                     ),
                   ],
                 ),

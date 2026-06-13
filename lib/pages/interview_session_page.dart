@@ -48,6 +48,8 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
   bool _isRecording = false;
   int _recordSeconds = _maxRecordSeconds;
   Timer? _recordTimer;
+  Timer? _analyzeTimer;
+  int _analyzeElapsed = 0;
 
   @override
   void initState() {
@@ -59,6 +61,7 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
   @override
   void dispose() {
     _recordTimer?.cancel();
+    _analyzeTimer?.cancel();
     _cameraController?.dispose();
     _answerController.dispose();
     super.dispose();
@@ -131,14 +134,14 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
     }
     if (_questionId == null) return;
     FocusScope.of(context).unfocus();
-    setState(() => _isSubmitting = true);
+    _beginSubmitting();
     final res = await InterviewService.submitAnswer(
       sessionId: widget.sessionId,
       questionId: _questionId!,
       answerText: text,
     );
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
+    _endSubmitting();
     if (res['success'] == true) {
       await _loadNextQuestion();
     } else {
@@ -196,7 +199,7 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
 
   Future<void> _submitVideo(XFile file) async {
     if (_questionId == null) return;
-    setState(() => _isSubmitting = true);
+    _beginSubmitting();
 
     final created = await InterviewService.createAnswer(
       sessionId: widget.sessionId,
@@ -204,7 +207,7 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
     );
     if (!mounted) return;
     if (created['success'] != true) {
-      setState(() => _isSubmitting = false);
+      _endSubmitting();
       _snack(created['message'] ?? 'Could not create answer');
       return;
     }
@@ -217,7 +220,7 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
     );
     if (!mounted) return;
     if (uploaded['success'] != true) {
-      setState(() => _isSubmitting = false);
+      _endSubmitting();
       _snack(uploaded['message'] ?? 'Could not upload answer');
       return;
     }
@@ -230,12 +233,12 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
       answerId: answerId,
     );
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
+    _endSubmitting();
     await _loadNextQuestion();
   }
 
   Future<void> _completeAndGoToFeedback() async {
-    setState(() => _isSubmitting = true);
+    _beginSubmitting();
     await InterviewService.endSession(widget.sessionId);
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -249,6 +252,23 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
   // ── Helpers ─────────────────────────────────────────────────────────
   void _snack(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  void _beginSubmitting() {
+    _analyzeTimer?.cancel();
+    setState(() {
+      _isSubmitting = true;
+      _analyzeElapsed = 0;
+    });
+    _analyzeTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _analyzeElapsed++);
+    });
+  }
+
+  void _endSubmitting() {
+    _analyzeTimer?.cancel();
+    _analyzeTimer = null;
+    if (mounted) setState(() => _isSubmitting = false);
   }
 
   String _categoryTag() {
@@ -321,19 +341,30 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
   Widget _buildOverlay() {
     return Container(
       color: Colors.black.withOpacity(0.5),
-      child: const Center(
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(color: Colors.white),
-            SizedBox(height: 16),
-            Text('Analyzing…',
+            const CircularProgressIndicator(color: Colors.white),
+            const SizedBox(height: 16),
+            const Text('Analyzing your response',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   decoration: TextDecoration.none,
                 )),
+            const SizedBox(height: 8),
+            Text(
+              _videoMode
+                  ? '${_analyzeElapsed}s elapsed · this can take up to a minute'
+                  : '${_analyzeElapsed}s elapsed',
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 13,
+                decoration: TextDecoration.none,
+              ),
+            ),
           ],
         ),
       ),

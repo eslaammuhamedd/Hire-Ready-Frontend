@@ -139,8 +139,11 @@ class _FeedbackPageState extends State<FeedbackPage> {
                       if (weaknesses.isNotEmpty || suggestions.isNotEmpty)
                         _buildFeedbackCard(
                           title: 'Improvement Suggestions',
-                          items:
-                              suggestions.isNotEmpty ? suggestions : weaknesses,
+                          items: (suggestions.isNotEmpty
+                                  ? suggestions
+                                  : weaknesses)
+                              .take(3)
+                              .toList(),
                           icon: Icons.lightbulb,
                           color: const Color(0xFFFFA726),
                         ),
