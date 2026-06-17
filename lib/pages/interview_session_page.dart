@@ -139,6 +139,9 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
       sessionId: widget.sessionId,
       questionId: _questionId!,
       answerText: text,
+      // Feedback is generated in one batch at Complete, not per question,
+      // so the wait between questions stays short.
+      generateFeedback: false,
     );
     if (!mounted) return;
     _endSubmitting();
@@ -231,6 +234,8 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
     final finalized = await InterviewService.finalizeAnswer(
       sessionId: widget.sessionId,
       answerId: answerId,
+      // Feedback is generated in one batch at Complete (see _submitText).
+      generateFeedback: false,
     );
     if (!mounted) return;
     if (finalized['success'] != true) {
