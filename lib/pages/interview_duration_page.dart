@@ -33,6 +33,132 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
     }
   }
 
+  String? get _selectedJobTitle {
+    for (final job in _jobs) {
+      if (job['id'] == _selectedJobId) {
+        return (job['title'] ?? 'Untitled').toString();
+      }
+    }
+    return null;
+  }
+
+  Future<void> _showJobPicker() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(16),
+            constraints: const BoxConstraints(maxHeight: 420),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x26000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 12, 10),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Target Role',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Color(0xFF6B7280)),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                    itemCount: _jobs.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final job = _jobs[index];
+                      final id = job['id'] as int;
+                      final title = (job['title'] ?? 'Untitled').toString();
+                      final isSelected = id == _selectedJobId;
+
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          setState(() => _selectedJobId = id);
+                          Navigator.pop(context);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFFE3F2FD)
+                                : const Color(0xFFF9FAFB),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF1E83FF)
+                                  : const Color(0xFFE5E7EB),
+                              width: 1.4,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isSelected
+                                        ? const Color(0xFF1E83FF)
+                                        : Colors.black87,
+                                  ),
+                                ),
+                              ),
+                              if (isSelected)
+                                const Icon(
+                                  Icons.check_circle,
+                                  color: Color(0xFF1E83FF),
+                                  size: 20,
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -217,10 +343,17 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
         ),
         const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE3F2FD), width: 1.4),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0F000000),
+                blurRadius: 16,
+                offset: Offset(0, 8),
+              ),
+            ],
           ),
           child: _loadingJobs
               ? const Padding(
@@ -245,22 +378,56 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
                         style: TextStyle(color: Colors.redAccent),
                       ),
                     )
-                  : DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
-                        value: _selectedJobId,
-                        isExpanded: true,
-                        hint: const Text('Select a role'),
-                        items: _jobs
-                            .map((job) => DropdownMenuItem<int>(
-                                  value: job['id'] as int,
-                                  child: Text(
-                                    (job['title'] ?? 'Untitled').toString(),
+                  : Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: _showJobPicker,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 16,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFE3F2FD),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.work_outline,
+                                  color: Color(0xFF1E83FF),
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  _selectedJobTitle ?? 'Select a role',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: _selectedJobId == null
+                                        ? FontWeight.w500
+                                        : FontWeight.w700,
+                                    color: _selectedJobId == null
+                                        ? const Color(0xFF9CA3AF)
+                                        : Colors.black87,
                                   ),
-                                ))
-                            .toList(),
-                        onChanged: (value) {
-                          setState(() => _selectedJobId = value);
-                        },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: Color(0xFF1E83FF),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
         ),

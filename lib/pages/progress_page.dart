@@ -102,7 +102,12 @@ class _ProgressPageState extends State<ProgressPage> {
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: Colors.black54),
+              style: const TextStyle(
+                fontSize: 16,
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w500,
+                color: Colors.black54,
+              ),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
@@ -113,7 +118,13 @@ class _ProgressPageState extends State<ProgressPage> {
                 });
                 _load();
               },
-              child: const Text('Retry'),
+              child: const Text(
+                'Retry',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
           ],
         ),
@@ -149,7 +160,12 @@ class _ProgressPageState extends State<ProgressPage> {
       child: Text(
         'Complete more sessions to see your trend',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 14, color: Color(0xFF9CA3AF)),
+        style: TextStyle(
+          fontSize: 14,
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w500,
+          color: Color(0xFF9CA3AF),
+        ),
       ),
     );
   }
@@ -204,6 +220,7 @@ class _ProgressPageState extends State<ProgressPage> {
           'Progress',
           style: TextStyle(
             fontSize: 28,
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.bold,
             color: Colors.black,
           ),
@@ -211,8 +228,12 @@ class _ProgressPageState extends State<ProgressPage> {
         const SizedBox(height: 4),
         const Text(
           'Track your improvement over time',
-          style:
-              TextStyle(fontSize: 14, color: Color.fromARGB(255, 55, 54, 54)),
+          style: TextStyle(
+            fontSize: 14,
+            fontFamily: 'Inter',
+            fontWeight: FontWeight.w500,
+            color: Color.fromARGB(255, 55, 54, 54),
+          ),
         ),
       ],
     );
@@ -224,48 +245,60 @@ class _ProgressPageState extends State<ProgressPage> {
     final practiceTime = _formatMinutes(_progress['total_practice_minutes']);
     final sessions = _asNum(_progress['completed_sessions']).round().toString();
 
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _buildMetricCard(
-                label: 'Avg Score',
-                value: avgScore,
-                color: Colors.orange,
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gridWidth =
+            constraints.maxWidth >= 342 ? 342.0 : constraints.maxWidth;
+
+        return Center(
+          child: SizedBox(
+            width: gridWidth,
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildMetricCard(
+                        label: 'Avg \nScore',
+                        value: avgScore,
+                        color: const Color(0xFFFC9947),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildMetricCard(
+                        label: 'Best\nScore',
+                        value: bestScore,
+                        color: const Color(0xFF39CEA0),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildMetricCard(
+                        label: 'Practice\nTime',
+                        value: practiceTime,
+                        color: const Color(0xFF48AAFF),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildMetricCard(
+                        label: 'Session numbers',
+                        value: sessions,
+                        color: const Color(0xFF48AAFF),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildMetricCard(
-                label: 'Best Score',
-                value: bestScore,
-                color: Colors.green,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildMetricCard(
-                label: 'Practice Time',
-                value: practiceTime,
-                color: const Color(0xFF1E83FF),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildMetricCard(
-                label: 'Session numbers',
-                value: sessions,
-                color: const Color(0xFF1E83FF),
-              ),
-            ),
-          ],
-        ),
-      ],
+          ),
+        );
+      },
     );
   }
 
@@ -274,40 +307,60 @@ class _ProgressPageState extends State<ProgressPage> {
     required String value,
     required Color color,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
+    const radius = BorderRadius.all(Radius.circular(16));
+
+    return _InnerShadow(
+      borderRadius: radius,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: radius,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w600,
+                  height: 1.38,
+                  color: Colors.white,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
+            const SizedBox(height: 11),
+            SizedBox(
+              width: double.infinity,
+              height: 39,
+              child: OverflowBox(
+                minHeight: 56,
+                maxHeight: 56,
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      fontSize: 48,
+                      fontFamily: 'Poppins',
+                      fontWeight: FontWeight.w700,
+                      height: 1.17,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -338,6 +391,7 @@ class _ProgressPageState extends State<ProgressPage> {
             'Performance Trend',
             style: TextStyle(
               fontSize: 16,
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.bold,
               color: Colors.black,
             ),
@@ -392,6 +446,7 @@ class _ProgressPageState extends State<ProgressPage> {
             'Category Performance',
             style: TextStyle(
               fontSize: 16,
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.bold,
               color: Colors.black,
             ),
@@ -471,9 +526,74 @@ class _ProgressPageState extends State<ProgressPage> {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontFamily: 'Inter',
+            fontWeight: FontWeight.w500,
+            color: Colors.grey,
+          ),
+        ),
       ],
     );
+  }
+}
+
+class _InnerShadow extends StatelessWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+
+  const _InnerShadow({
+    required this.child,
+    required this.borderRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: CustomPaint(
+        foregroundPainter: _InnerShadowPainter(borderRadius: borderRadius),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _InnerShadowPainter extends CustomPainter {
+  final BorderRadius borderRadius;
+
+  const _InnerShadowPainter({required this.borderRadius});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = borderRadius.toRRect(rect);
+    final outerRect = rect.inflate(18.4);
+    final shadowRRect = rrect.shift(const Offset(0, 1));
+    final shadowPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(outerRect)
+      ..addRRect(shadowRRect);
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+    canvas.drawPath(
+      shadowPath,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.30)
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          Shadow.convertRadiusToSigma(17.4),
+        ),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _InnerShadowPainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius;
   }
 }
 
@@ -501,7 +621,12 @@ class _LineChartPainter extends CustomPainter {
     final chartHeight = size.height - padding * 2;
 
     // Draw Y-axis labels
-    final textStyle = const TextStyle(fontSize: 10, color: Colors.grey);
+    final textStyle = const TextStyle(
+      fontSize: 10,
+      fontFamily: 'Inter',
+      fontWeight: FontWeight.w500,
+      color: Colors.grey,
+    );
     for (int i = 0; i < yAxisLabels.length; i++) {
       final y = padding + (chartHeight / (yAxisLabels.length - 1)) * i;
       final textPainter = TextPainter(
@@ -595,7 +720,12 @@ class _MultiLineChartPainter extends CustomPainter {
     final chartHeight = size.height - padding * 2;
 
     // Draw Y-axis labels
-    final textStyle = const TextStyle(fontSize: 10, color: Colors.grey);
+    final textStyle = const TextStyle(
+      fontSize: 10,
+      fontFamily: 'Inter',
+      fontWeight: FontWeight.w500,
+      color: Colors.grey,
+    );
     for (int i = 0; i < yAxisLabels.length; i++) {
       final y = padding + (chartHeight / (yAxisLabels.length - 1)) * i;
       final textPainter = TextPainter(

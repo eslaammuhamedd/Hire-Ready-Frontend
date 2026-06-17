@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -25,7 +26,8 @@ class InterviewSessionPage extends StatefulWidget {
   State<InterviewSessionPage> createState() => _InterviewSessionPageState();
 }
 
-class _InterviewSessionPageState extends State<InterviewSessionPage> {
+class _InterviewSessionPageState extends State<InterviewSessionPage>
+    with SingleTickerProviderStateMixin {
   // Per-question recording cap (auto-stop). Keeps uploads small + analysis fast.
   static const int _maxRecordSeconds = 75;
 
@@ -40,7 +42,7 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
   String? _loadError;
 
   // Answer mode: false = type, true = record video
-  bool _videoMode = false;
+  bool _videoMode = true;
 
   // Camera / recording
   CameraController? _cameraController;
@@ -50,10 +52,13 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
   Timer? _recordTimer;
   Timer? _analyzeTimer;
   int _analyzeElapsed = 0;
+  late final AnimationController _analysisSpinnerController;
 
   @override
   void initState() {
     super.initState();
+    _analysisSpinnerController = AnimationController(vsync: this)
+      ..repeat(period: const Duration(milliseconds: 1400));
     _loadNextQuestion();
     _initCamera();
   }
@@ -62,6 +67,7 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
   void dispose() {
     _recordTimer?.cancel();
     _analyzeTimer?.cancel();
+    _analysisSpinnerController.dispose();
     _cameraController?.dispose();
     _answerController.dispose();
     super.dispose();
@@ -71,7 +77,10 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
   Future<void> _initCamera() async {
     try {
       final cameras = await availableCameras();
-      if (cameras.isEmpty) return;
+      if (cameras.isEmpty) {
+        if (mounted) setState(() => _videoMode = false);
+        return;
+      }
       final cam = cameras.firstWhere(
         (c) => c.lensDirection == CameraLensDirection.front,
         orElse: () => cameras.first,
@@ -92,7 +101,12 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
       });
     } catch (e) {
       debugPrint('Camera init failed: $e');
-      if (mounted) setState(() => _isCameraReady = false);
+      if (mounted) {
+        setState(() {
+          _isCameraReady = false;
+          _videoMode = false;
+        });
+      }
     }
   }
 
@@ -313,40 +327,32 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
           body: SafeArea(
             child: _loadError != null
                 ? _buildError()
-                : Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 12),
-                        child: _buildTopBar(progress, total),
-                      ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 8),
-                          child: Column(
-                            children: [
-                              _buildModeToggle(),
-                              const SizedBox(height: 16),
-                              if (_videoMode) ...[
-                                _buildCameraArea(),
-                                const SizedBox(height: 16),
-                              ],
-                              _buildQuestionCard(),
-                              const SizedBox(height: 16),
-                              if (!_videoMode) _buildAnswerField(),
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 36, 24, 27),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 342),
+                        child: Column(
+                          children: [
+                            _buildTopBar(progress, total),
+                            const SizedBox(height: 13),
+                            if (_videoMode) ...[
+                              _buildCameraArea(),
+                              const SizedBox(height: 13),
                             ],
-                          ),
+                            _buildQuestionCard(),
+                            const SizedBox(height: 13),
+                            if (!_videoMode) ...[
+                              _buildAnswerField(),
+                              const SizedBox(height: 13),
+                            ],
+                            _videoMode
+                                ? _buildRecordButton()
+                                : _buildSubmitButton(),
+                          ],
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 16),
-                        child: _videoMode
-                            ? _buildRecordButton()
-                            : _buildSubmitButton(),
-                      ),
-                    ],
+                    ),
                   ),
           ),
         ),
@@ -357,52 +363,78 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
 
   Widget _buildOverlay() {
     return Container(
-      color: Colors.black.withOpacity(0.35),
+      color: Colors.black.withValues(alpha: 0.35),
       child: Center(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
-          margin: const EdgeInsets.symmetric(horizontal: 40),
-          decoration: BoxDecoration(
+          width: 310,
+          padding: const EdgeInsets.symmetric(horizontal: 44, vertical: 76),
+          decoration: ShapeDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1F000000),
-                blurRadius: 24,
-                offset: Offset(0, 10),
-              ),
-            ],
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              _AnalysisSpinner(animation: _analysisSpinnerController),
+              const SizedBox(height: 24),
               const SizedBox(
-                width: 44,
-                height: 44,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3.5,
-                  color: Color(0xFF1E83FF),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text('Analyzing your response',
+                width: 222,
+                child: Text(
+                  'Analyzing Your Interview',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF111827),
+                    color: Color(0xFF4B5563),
                     fontSize: 16,
+                    fontFamily: 'Inter',
                     fontWeight: FontWeight.w700,
+                    height: 1.13,
                     decoration: TextDecoration.none,
-                  )),
-              const SizedBox(height: 6),
-              Text(
-                _videoMode
-                    ? '${_analyzeElapsed}s elapsed · this can take up to a minute'
-                    : '${_analyzeElapsed}s elapsed',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFF6B7280),
-                  fontSize: 13,
-                  decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const SizedBox(
+                width: 222,
+                child: Text(
+                  'Reviewing communication patterns...',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF9CA3AF),
+                    fontSize: 12,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w500,
+                    height: 1,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _InnerShadow(
+                borderRadius: BorderRadius.circular(100),
+                child: Container(
+                  width: 163,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: ShapeDecoration(
+                    color: const Color(0xFF9CA3AF),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                  ),
+                  child: const Text(
+                    'View',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w500,
+                      height: 1.13,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -435,138 +467,90 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
 
   Widget _buildTopBar(double? progress, int total) {
     final counter = total > 0 ? '$_questionNumber/$total' : '$_questionNumber';
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
+    final value = (progress ?? 0.0).clamp(0.0, 1.0).toDouble();
+
+    return Container(
+      width: double.infinity,
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(100),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14789FCE),
+            blurRadius: 21.7,
+            offset: Offset(0, 10),
           ),
-          child: Row(
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const Text('Interview in process',
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1E83FF))),
+              const Text(
+                'Interview in process',
+                style: TextStyle(
+                  color: Color(0xFF1E83FF),
+                  fontSize: 14,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w600,
+                  height: 1,
+                ),
+              ),
               const Spacer(),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                width: 56,
+                height: 21,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E83FF),
-                  borderRadius: BorderRadius.circular(20),
+                  color: const Color(0xFF48AAFF),
+                  borderRadius: BorderRadius.circular(100),
                 ),
-                child: Text(counter,
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white)),
+                child: Text(
+                  counter,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w600,
+                    height: 1.58,
+                  ),
+                ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: progress,
-            backgroundColor: Colors.grey[200],
-            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF1E83FF)),
-            minHeight: 4,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildModeToggle() {
-    return SegmentedButton<bool>(
-      segments: const [
-        ButtonSegment(
-            value: false, label: Text('Type'), icon: Icon(Icons.keyboard)),
-        ButtonSegment(
-            value: true, label: Text('Record'), icon: Icon(Icons.videocam)),
-      ],
-      selected: {_videoMode},
-      onSelectionChanged: (_isRecording || _isSubmitting)
-          ? null
-          : (s) => setState(() => _videoMode = s.first),
-    );
-  }
-
-  Widget _buildCameraArea() {
-    return Container(
-      height: 320,
-      width: double.infinity,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.grey[300],
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (_isCameraReady && _cameraController != null)
-            FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: _cameraController!.value.previewSize?.height ?? 320,
-                height: _cameraController!.value.previewSize?.width ?? 320,
-                child: CameraPreview(_cameraController!),
-              ),
-            )
-          else
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(100),
+            child: SizedBox(
+              width: double.infinity,
+              height: 7,
+              child: Stack(
                 children: [
-                  Icon(Icons.videocam_off, size: 48, color: Colors.grey[600]),
-                  const SizedBox(height: 8),
-                  Text('Camera unavailable',
-                      style: TextStyle(color: Colors.grey[700])),
-                  TextButton(
-                      onPressed: _initCamera, child: const Text('Retry')),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD9D9D9),
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                  ),
+                  FractionallySizedBox(
+                    widthFactor: value,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFFD6EAFF),
+                            Color(0xFF83C8FF),
+                            Color(0xFF1E83FF),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(100),
+                      ),
+                    ),
+                  ),
                 ],
-              ),
-            ),
-          if (_isRecording)
-            Positioned(
-              top: 12,
-              left: 12,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.red,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.fiber_manual_record,
-                        color: Colors.white, size: 12),
-                    const SizedBox(width: 6),
-                    Text(_fmt(_recordSeconds),
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
-            ),
-          Positioned(
-            top: 12,
-            right: 12,
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                  color: Color(0xFFE05359), shape: BoxShape.circle),
-              child: IconButton(
-                icon: const Icon(Icons.call_end, color: Colors.white, size: 20),
-                onPressed: _showExitConfirmation,
               ),
             ),
           ),
@@ -575,18 +559,130 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
     );
   }
 
+  Widget _buildCameraArea() {
+    return Container(
+      height: 456,
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.grey[300],
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1C000000),
+            blurRadius: 14.9,
+            offset: Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_isCameraReady && _cameraController != null)
+            FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _cameraController!.value.previewSize?.height ?? 342,
+                height: _cameraController!.value.previewSize?.width ?? 456,
+                child: CameraPreview(_cameraController!),
+              ),
+            )
+          else
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFE5E7EB), Color(0xFFD1D5DB)],
+                ),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.videocam_off_outlined,
+                      size: 48,
+                      color: Color(0xFF6B7280),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Camera unavailable',
+                      style: TextStyle(
+                        color: Color(0xFF6B7280),
+                        fontSize: 14,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _initCamera,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Positioned(
+            top: 18,
+            right: 13,
+            child: Row(
+              children: [
+                _buildCameraControlButton(
+                  color: const Color(0xFF48AAFF),
+                  icon: Icons.pause,
+                  onPressed: () {},
+                ),
+                const SizedBox(width: 6),
+                _buildCameraControlButton(
+                  color: const Color(0xFFE05359),
+                  icon: Icons.call_end,
+                  onPressed: _showExitConfirmation,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCameraControlButton({
+    required Color color,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return _InnerShadow(
+      borderRadius: BorderRadius.circular(100),
+      child: SizedBox(
+        width: 46,
+        height: 46,
+        child: IconButton(
+          onPressed: onPressed,
+          style: IconButton.styleFrom(
+            backgroundColor: color,
+            foregroundColor: Colors.white,
+            shape: const CircleBorder(),
+          ),
+          icon: Icon(icon, size: 24),
+        ),
+      ),
+    );
+  }
+
   Widget _buildQuestionCard() {
     return Container(
       width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 156),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            color: Color(0x14789FCE),
+            blurRadius: 21.7,
+            offset: Offset(0, 10),
           ),
         ],
       ),
@@ -598,27 +694,57 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
               Text(
                 _questionNumber > 0 ? 'Question $_questionNumber' : 'Question',
                 style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E83FF)),
+                  color: Color(0xFF1E83FF),
+                  fontSize: 16,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  height: 1.13,
+                ),
               ),
               const Spacer(),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                height: 21,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE3F2FD),
-                  borderRadius: BorderRadius.circular(20),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(color: const Color(0xFF48AAFF)),
                 ),
-                child: Text(_categoryTag(),
-                    style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E83FF))),
+                child: Text(
+                  _categoryTag(),
+                  style: const TextStyle(
+                    color: Color(0xFF1E83FF),
+                    fontSize: 12,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w500,
+                    height: 1,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 56,
+                height: 21,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF48AAFF),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Text(
+                  _fmt(_recordSeconds),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w600,
+                    height: 1.58,
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 19),
           if (_isLoadingQuestion)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
@@ -641,7 +767,12 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
                   ? _questionText
                   : 'No question text provided.',
               style: const TextStyle(
-                  fontSize: 15, color: Colors.black87, height: 1.5),
+                color: Color(0xFF4B5563),
+                fontSize: 12,
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w500,
+                height: 1.5,
+              ),
             ),
         ],
       ),
@@ -653,12 +784,12 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            color: Color(0x14789FCE),
+            blurRadius: 21.7,
+            offset: Offset(0, 10),
           ),
         ],
       ),
@@ -672,51 +803,88 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
           hintText: 'Type your answer here…',
           border: InputBorder.none,
         ),
+        style: const TextStyle(
+          color: Color(0xFF4B5563),
+          fontSize: 14,
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
 
   Widget _buildSubmitButton() {
     final disabled = _isLoadingQuestion || _isSubmitting;
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton.icon(
-        onPressed: disabled ? null : _submitText,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF1E83FF),
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: Colors.grey[400],
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    return _InnerShadow(
+      borderRadius: BorderRadius.circular(100),
+      child: SizedBox(
+        width: double.infinity,
+        height: 46,
+        child: ElevatedButton.icon(
+          onPressed: disabled ? null : _submitText,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF1E83FF),
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: const Color(0xFF9CA3AF),
+            shadowColor: Colors.transparent,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(100),
+            ),
+          ),
+          icon: const Icon(Icons.send, size: 16),
+          label: const Text(
+            'Submit Answer',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontFamily: 'Poppins',
+              fontWeight: FontWeight.w600,
+              height: 1.13,
+            ),
+          ),
         ),
-        icon: const Icon(Icons.send, size: 20),
-        label: const Text('Submit Answer',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
       ),
     );
   }
 
   Widget _buildRecordButton() {
     final disabled = _isSubmitting || _isLoadingQuestion;
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton.icon(
-        onPressed: disabled
-            ? null
-            : (_isRecording ? _stopRecordingAndSubmit : _startRecording),
-        style: ElevatedButton.styleFrom(
-          backgroundColor:
-              _isRecording ? const Color(0xFFE05359) : const Color(0xFF1E83FF),
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: Colors.grey[400],
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+    return _InnerShadow(
+      borderRadius: BorderRadius.circular(100),
+      child: SizedBox(
+        width: double.infinity,
+        height: 46,
+        child: ElevatedButton.icon(
+          onPressed: disabled
+              ? null
+              : (_isRecording ? _stopRecordingAndSubmit : _startRecording),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _isRecording
+                ? const Color(0xFFE05359)
+                : const Color(0xFF1E83FF),
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: const Color(0xFF9CA3AF),
+            shadowColor: Colors.transparent,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(100),
+            ),
+          ),
+          icon: Icon(_isRecording ? Icons.stop : Icons.mic, size: 16),
+          label: Text(
+            _isRecording ? 'Stop & Submit' : 'Start Recording',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontFamily: 'Poppins',
+              fontWeight: FontWeight.w600,
+              height: 1.13,
+            ),
+          ),
         ),
-        icon: Icon(_isRecording ? Icons.stop : Icons.fiber_manual_record),
-        label: Text(_isRecording ? 'Stop & Submit' : 'Start Recording',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
       ),
     );
   }
@@ -732,7 +900,7 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
           insetPadding: const EdgeInsets.symmetric(horizontal: 20),
           child: Container(
             width: 310,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 44, vertical: 76),
             decoration: ShapeDecoration(
               color: Colors.white,
               shape: RoundedRectangleBorder(
@@ -741,20 +909,25 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 99,
-                  height: 99,
-                  decoration: ShapeDecoration(
-                    color: const Color(0xFFE05359),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(100)),
-                  ),
-                  child: const Center(
-                    child: Text('!',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 60,
-                            fontWeight: FontWeight.w700)),
+                _InnerShadow(
+                  borderRadius: BorderRadius.circular(100),
+                  child: Container(
+                    width: 99,
+                    height: 99,
+                    decoration: ShapeDecoration(
+                      color: const Color(0xFFE05359),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(100)),
+                    ),
+                    child: const Center(
+                      child: Text('!',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 56,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                              height: 1)),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -765,51 +938,71 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
                       style: TextStyle(
                           color: Color(0xFF4B5563),
                           fontSize: 16,
+                          fontFamily: 'Inter',
                           fontWeight: FontWeight.w700,
-                          height: 1.4)),
+                          height: 1.13)),
                 ),
                 const SizedBox(height: 24),
-                SizedBox(
-                  width: 163,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).pushNamedAndRemoveUntil(
-                        AppRoutes.home,
-                        (route) => false,
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE05359),
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100)),
+                _InnerShadow(
+                  borderRadius: BorderRadius.circular(100),
+                  child: SizedBox(
+                    width: 163,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pushNamedAndRemoveUntil(
+                          AppRoutes.home,
+                          (route) => false,
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFEC7D81),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(100)),
+                      ),
+                      child: const Text('End Now',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w500,
+                              height: 1.13)),
                     ),
-                    child: const Text('End Now',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500)),
                   ),
                 ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: 163,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      elevation: 0,
-                      side: const BorderSide(color: Color(0xFF1E83FF), width: 1),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(100)),
+                const SizedBox(height: 14),
+                _InnerShadow(
+                  borderRadius: BorderRadius.circular(100),
+                  child: SizedBox(
+                    width: 163,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF1E83FF),
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 14),
+                        side: const BorderSide(
+                            color: Color(0xFF1E83FF), width: 1),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(100)),
+                      ),
+                      child: const Text('Resume',
+                          style: TextStyle(
+                              color: Color(0xFF1E83FF),
+                              fontSize: 16,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w500,
+                              height: 1.13)),
                     ),
-                    child: const Text('Resume',
-                        style: TextStyle(
-                            color: Color(0xFF1E83FF),
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500)),
                   ),
                 ),
               ],
@@ -818,5 +1011,125 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
         );
       },
     );
+  }
+}
+
+class _AnalysisSpinner extends StatelessWidget {
+  final Animation<double> animation;
+
+  const _AnalysisSpinner({
+    required this.animation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 99,
+      height: 99,
+      child: CustomPaint(
+        painter: _AnalysisSpinnerPainter(animation: animation),
+      ),
+    );
+  }
+}
+
+class _AnalysisSpinnerPainter extends CustomPainter {
+  final Animation<double> animation;
+
+  _AnalysisSpinnerPainter({required this.animation})
+      : super(repaint: animation);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    const strokeWidth = 15.0;
+    final circleRect = rect.deflate(strokeWidth / 2);
+
+    final backgroundPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFD6EAFF).withValues(alpha: 0.6);
+
+    canvas.drawArc(circleRect, 0, math.pi * 2, false, backgroundPaint);
+
+    final startAngle = -math.pi / 2 + (animation.value * math.pi * 2);
+    final arcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..shader = SweepGradient(
+        startAngle: startAngle,
+        endAngle: startAngle + math.pi * 1.55,
+        colors: const [
+          Color(0xFFD6EAFF),
+          Color(0xFF83C8FF),
+          Color(0xFF1E83FF),
+        ],
+      ).createShader(circleRect);
+
+    canvas.drawArc(circleRect, startAngle, math.pi * 1.55, false, arcPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AnalysisSpinnerPainter oldDelegate) {
+    return oldDelegate.animation != animation;
+  }
+}
+
+class _InnerShadow extends StatelessWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+
+  const _InnerShadow({
+    required this.child,
+    required this.borderRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: CustomPaint(
+        foregroundPainter: _InnerShadowPainter(borderRadius: borderRadius),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _InnerShadowPainter extends CustomPainter {
+  final BorderRadius borderRadius;
+
+  const _InnerShadowPainter({required this.borderRadius});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = borderRadius.toRRect(rect);
+    final outerRect = rect.inflate(18.4);
+    final shadowRRect = rrect.shift(const Offset(0, 1));
+    final shadowPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(outerRect)
+      ..addRRect(shadowRRect);
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+    canvas.drawPath(
+      shadowPath,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.30)
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          Shadow.convertRadiusToSigma(17.4),
+        ),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _InnerShadowPainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius;
   }
 }

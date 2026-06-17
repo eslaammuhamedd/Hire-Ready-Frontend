@@ -13,6 +13,11 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
+  static const _backgroundColor = Color(0xFFF3F4F6);
+  static const _titleColor = Color(0xFF374151);
+  static const _mutedTextColor = Color(0xFF9CA3AF);
+  static const _actionBlue = Color(0xFF1E83FF);
+
   List<Map<String, dynamic>> _sessions = [];
   bool _isLoading = true;
 
@@ -32,83 +37,39 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
-  Future<void> _deleteSession(int sessionId) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete session?'),
-        content: const Text(
-          'This will remove the session and its report from your history.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    final result = await InterviewService.deleteSession(sessionId);
-    if (!mounted) return;
-
-    if (result['success'] == true) {
-      await _loadSessions();
-      return;
-    }
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Failed to delete: ${result['message'] ?? 'Could not delete session'}',
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     // Count all active/past sessions
     final completedSessions = _sessions;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
+      backgroundColor: _backgroundColor,
       body: SafeArea(
         child: Column(
           children: [
-            // App bar
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              padding: const EdgeInsets.fromLTRB(24, 37, 24, 0),
               child: _buildAppBar(context),
             ),
-            // Content
+            const SizedBox(height: 35),
             Expanded(
               child: _isLoading
                   ? const Center(
                       child:
-                          CircularProgressIndicator(color: Color(0xFF3B99FC)),
+                          CircularProgressIndicator(color: _actionBlue),
                     )
                   : _sessions.isEmpty
                       ? _buildEmptyState()
                       : SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const SizedBox(height: 8),
                               _buildTitleSection(completedSessions.length),
-                              const SizedBox(height: 20),
+                              const SizedBox(height: 16),
                               ..._sessions
                                   .map((session) => _buildSessionCard(session)),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 16),
                             ],
                           ),
                         ),
@@ -139,7 +100,7 @@ class _HistoryPageState extends State<HistoryPage> {
           ),
           child: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new,
-                size: 18, color: Colors.black54),
+                size: 18, color: _titleColor),
             padding: EdgeInsets.zero,
             onPressed: () => Navigator.pop(context),
           ),
@@ -154,7 +115,7 @@ class _HistoryPageState extends State<HistoryPage> {
           ),
           child: IconButton(
             icon: const Icon(Icons.settings_outlined,
-                size: 18, color: Color(0xFF4B5563)),
+                size: 18, color: _titleColor),
             padding: EdgeInsets.zero,
             onPressed: () {
               Navigator.pushNamed(context, AppRoutes.settings);
@@ -167,26 +128,34 @@ class _HistoryPageState extends State<HistoryPage> {
 
   // ── Title Section ───────────────────────────────────────────────────
   Widget _buildTitleSection(int completedCount) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Session History',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Session History',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Poppins',
+              height: 1,
+              color: _titleColor,
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '$completedCount sessions completed',
-          style: const TextStyle(
-            fontSize: 14,
-            color: Color(0xFF6B7280),
+          const SizedBox(height: 4),
+          Text(
+            '$completedCount sessions completed',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Inter',
+              height: 1,
+              color: _mutedTextColor,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -203,6 +172,7 @@ class _HistoryPageState extends State<HistoryPage> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
+              fontFamily: 'Poppins',
               color: Color(0xFF6B7280),
             ),
           ),
@@ -237,21 +207,21 @@ class _HistoryPageState extends State<HistoryPage> {
 
     // Score
     final score = session['overall_score'];
-    final scoreInt = score != null ? (score as num).round() : null;
+    final scoreInt = score is num ? score.round() : 0;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
+              color: Color(0x14789FCF),
+              blurRadius: 21.7,
+              offset: Offset(0, 10),
             ),
           ],
         ),
@@ -263,81 +233,101 @@ class _HistoryPageState extends State<HistoryPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Date and type info
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      dateStr,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF3B82F6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        dateStr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Poppins',
+                          height: 1.125,
+                          color: _actionBlue,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$typeLabel • $durationStr',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF9CA3AF),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$typeLabel • $durationStr',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Inter',
+                          height: 1,
+                          color: _mutedTextColor,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    if (scoreInt != null) _buildScoreBadge(scoreInt),
-                    const SizedBox(width: 8),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0x1AFF5252),
-                        shape: BoxShape.circle,
-                      ),
-                      child: IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        color: Colors.redAccent,
-                        iconSize: 20,
-                        tooltip: 'Delete session',
-                        onPressed: () => _deleteSession(session['id'] as int),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // View Report button
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          FeedbackPage(sessionId: session['id']),
-                    ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3B82F6),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
+                    ],
                   ),
                 ),
-                child: const Text(
-                  'View Report',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                _buildScoreBadge(scoreInt),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _buildReportButton(session['id'] as int),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReportButton(int sessionId) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(100),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => FeedbackPage(sessionId: sessionId),
+            ),
+          );
+        },
+        child: Ink(
+          width: double.infinity,
+          height: 46,
+          decoration: BoxDecoration(
+            color: _actionBlue,
+            borderRadius: BorderRadius.circular(100),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.center,
+                        colors: [
+                          Color(0x2EFFFFFF),
+                          Color(0x00FFFFFF),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+              const Text(
+                'View Report',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Poppins',
+                  height: 1.125,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -346,30 +336,54 @@ class _HistoryPageState extends State<HistoryPage> {
   // ── Score Badge ─────────────────────────────────────────────────────
   Widget _buildScoreBadge(int score) {
     Color badgeColor;
-    if (score >= 80) {
-      badgeColor = const Color(0xFF4ADE80); // green
+    if (score <= 0) {
+      badgeColor = const Color(0xFFAEB7C4);
+    } else if (score >= 80) {
+      badgeColor = const Color(0xFF39CEA0);
     } else if (score >= 60) {
-      badgeColor = const Color(0xFFFB923C); // orange
+      badgeColor = const Color(0xFFFC9947);
     } else {
-      badgeColor = const Color(0xFFF87171); // red
+      badgeColor = const Color(0xFFEC7D81);
     }
 
     return Container(
-      width: 48,
-      height: 48,
+      constraints: const BoxConstraints(minWidth: 38, minHeight: 35),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: badgeColor,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
       ),
-      child: Center(
-        child: Text(
-          '$score%',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.center,
+                    colors: [
+                      Color(0x2EFFFFFF),
+                      Color(0x00FFFFFF),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
+          Text(
+            '$score%',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Inter',
+              fontSize: 12,
+              height: 19 / 12,
+            ),
+          ),
+        ],
       ),
     );
   }

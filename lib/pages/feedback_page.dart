@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:ai_interview/config/app_routes.dart';
 import 'package:ai_interview/services/interview_service.dart';
 
 class FeedbackPage extends StatefulWidget {
@@ -13,6 +14,7 @@ class FeedbackPage extends StatefulWidget {
 
 class _FeedbackPageState extends State<FeedbackPage> {
   bool _isLoading = true;
+  bool _isDeleting = false;
   String? _errorMessage;
   Map<String, dynamic>? _feedbackData;
   int _selectedQuestion = 0; // index of the selected Q in Response Evaluation
@@ -36,6 +38,54 @@ class _FeedbackPageState extends State<FeedbackPage> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _deleteSession() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete session?'),
+        content: const Text(
+          'This will remove the session and its report from your history.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    if (!mounted) return;
+
+    setState(() => _isDeleting = true);
+    final result = await InterviewService.deleteSession(widget.sessionId);
+    if (!mounted) return;
+
+    setState(() => _isDeleting = false);
+
+    if (result['success'] == true) {
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.history,
+        (route) => false,
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Failed to delete: ${result['message'] ?? 'Could not delete session'}',
+        ),
+      ),
+    );
   }
 
   @override
@@ -480,21 +530,25 @@ class _FeedbackPageState extends State<FeedbackPage> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          // Report button
+          // Delete button
           Expanded(
             child: OutlinedButton.icon(
-              onPressed: () {
-                // TODO: Generate PDF report
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text('Report generation coming soon!')),
-                );
-              },
-              icon: const Icon(Icons.download, size: 18),
-              label: const Text('Report'),
+              onPressed: _isDeleting ? null : _deleteSession,
+              icon: _isDeleting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.redAccent,
+                      ),
+                    )
+                  : const Icon(Icons.delete_outline, size: 18),
+              label: Text(_isDeleting ? 'Deleting...' : 'Delete'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF1E83FF),
-                side: const BorderSide(color: Color(0xFF1E83FF)),
+                foregroundColor: Colors.redAccent,
+                disabledForegroundColor: const Color(0x99FF5252),
+                side: const BorderSide(color: Colors.redAccent),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),

@@ -26,7 +26,6 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
   bool _isCameraInitialized = false;
   bool _isCameraStopped = false;
   List<CameraDescription>? _cameras;
-  final bool _isStartingSession = false;
 
   @override
   void initState() {
@@ -156,33 +155,27 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               child: _buildAppBar(context),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _buildProgressBar(),
-            ),
-            const SizedBox(height: 8),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 16,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildTitleSection(),
-                    const SizedBox(height: 24),
-                    _buildVideoPreview(),
-                    const SizedBox(height: 32),
-                    _buildMicrophoneTest(),
-                    const SizedBox(height: 40),
-                  ],
+                padding: const EdgeInsets.fromLTRB(24, 9, 24, 32),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 342),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildProgressBar(),
+                        const SizedBox(height: 20),
+                        _buildTitleSection(),
+                        const SizedBox(height: 20),
+                        _buildVideoPreview(),
+                        const SizedBox(height: 20),
+                        _buildMicrophoneTest(),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: _buildContinueButton(context),
             ),
           ],
         ),
@@ -191,65 +184,88 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
   }
 
   Widget _buildAppBar(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        // Back button
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
+    return SizedBox(
+      height: 36,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _buildRoundIconButton(
+              icon: Icons.arrow_back_ios_new,
+              onPressed: () => Navigator.pop(context),
+            ),
           ),
-          child: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new,
-                size: 18, color: Colors.black54),
-            padding: EdgeInsets.zero,
-            onPressed: () {
-              Navigator.pop(context);
-            },
+          const Text(
+            'Tech Check',
+            style: TextStyle(
+              color: Color(0xFF374151),
+              fontSize: 16,
+              fontFamily: 'Poppins',
+              fontWeight: FontWeight.w600,
+              height: 1.13,
+            ),
           ),
-        ),
-        // Settings button
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
+          Align(
+            alignment: Alignment.centerRight,
+            child: _buildRoundIconButton(
+              icon: Icons.settings_outlined,
+              onPressed: () => Navigator.pushNamed(context, '/settings'),
+            ),
           ),
-          child: IconButton(
-            icon: const Icon(Icons.settings_outlined,
-                size: 18, color: Color(0xFF4B5563)),
-            padding: EdgeInsets.zero,
-            onPressed: () {
-              Navigator.pushNamed(context, '/settings');
-            },
-          ),
-        ),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoundIconButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
+      child: IconButton(
+        icon: Icon(icon, size: 16, color: const Color(0xFF4B5563)),
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+      ),
     );
   }
 
   Widget _buildProgressBar() {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: Container(
-        height: 4,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(4)),
+      borderRadius: BorderRadius.circular(100),
+      child: SizedBox(
+        width: double.infinity,
+        height: 13,
         child: Stack(
           children: [
-            Container(width: double.infinity, color: Colors.grey[200]),
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFFD9D9D9),
+                borderRadius: BorderRadius.circular(100),
+              ),
+            ),
             FractionallySizedBox(
-              widthFactor: 0.67, // About 2/3 filled
+              widthFactor: 174 / 342,
               child: Container(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF1E83FF), Color(0xFF0066CC)],
+                    colors: [
+                      Color(0xFFD6EAFF),
+                      Color(0xFF83C8FF),
+                      Color(0xFF1E83FF),
+                    ],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
+                  borderRadius: BorderRadius.circular(100),
                 ),
               ),
             ),
@@ -260,110 +276,61 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
   }
 
   Widget _buildTitleSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Before You Start',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Before You Start',
+            style: TextStyle(
+              color: Color(0xFF4B5563),
+              fontSize: 20,
+              fontFamily: 'Poppins',
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Let\'s make sure everything is working properly.',
-          style: TextStyle(fontSize: 14, color: Colors.grey),
-        ),
-      ],
+          SizedBox(height: 4),
+          Text(
+            'Let\'s make sure everything is working properly',
+            style: TextStyle(
+              color: Color(0xFF9CA3AF),
+              fontSize: 12,
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w500,
+              height: 1,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildVideoPreview() {
     return Container(
       width: double.infinity,
-      height: 280,
+      height: 456,
       decoration: BoxDecoration(
-        color: Colors.grey[300],
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1C000000),
+            blurRadius: 14.9,
+            offset: Offset(0, 7),
+          ),
+        ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            // Camera preview or placeholder
-            if (_isCameraInitialized &&
-                _cameraController != null &&
-                !_isCameraStopped)
-              SizedBox(
-                width: double.infinity,
-                height: double.infinity,
-                child: CameraPreview(_cameraController!),
-              )
-            else
-              Container(
-                width: double.infinity,
-                height: double.infinity,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.grey[400]!, Colors.grey[300]!],
-                  ),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.videocam_off,
-                        size: 64,
-                        color: Colors.grey[600],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _cameraAccessGranted
-                            ? 'Initializing camera...'
-                            : 'Camera access required',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey[600],
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            // Camera status badge in top right (clickable)
+            _buildCameraPreviewContent(),
             Positioned(
-              top: 12,
-              right: 12,
-              child: GestureDetector(
-                onTap: _cameraAccessGranted ? _toggleCamera : null,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: _isCameraInitialized &&
-                            _cameraAccessGranted &&
-                            !_isCameraStopped
-                        ? Colors.green
-                        : Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _isCameraInitialized &&
-                            _cameraAccessGranted &&
-                            !_isCameraStopped
-                        ? Icons.videocam
-                        : Icons.videocam_off,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
+              top: 18,
+              right: 18,
+              child: _buildCameraToggleButton(),
             ),
           ],
         ),
@@ -371,81 +338,152 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
     );
   }
 
+  Widget _buildCameraPreviewContent() {
+    final controller = _cameraController;
+
+    if (_isCameraInitialized && controller != null && !_isCameraStopped) {
+      final previewSize = controller.value.previewSize;
+      if (previewSize != null) {
+        return FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: previewSize.height,
+            height: previewSize.width,
+            child: CameraPreview(controller),
+          ),
+        );
+      }
+
+      return CameraPreview(controller);
+    }
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFE5E7EB), Color(0xFFD1D5DB)],
+        ),
+      ),
+      child: Center(
+        child: Text(
+          _cameraAccessGranted ? 'Initializing camera...' : 'Camera unavailable',
+          style: const TextStyle(
+            color: Color(0xFF6B7280),
+            fontSize: 14,
+            fontFamily: 'Inter',
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCameraToggleButton() {
+    return GestureDetector(
+      onTap: _cameraAccessGranted ? _toggleCamera : null,
+      child: _InnerShadow(
+        borderRadius: BorderRadius.circular(100),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: const Color(0xFFE05359),
+            borderRadius: BorderRadius.circular(100),
+          ),
+          child: const Icon(
+            Icons.videocam_off_outlined,
+            color: Colors.white,
+            size: 24,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildMicrophoneTest() {
-    final isGranted = _micAccessGranted;
-    final backgroundColor = isGranted
-        ? const Color(0xFFE8F5E9) // Light green background
-        : const Color(0xFFE3F2FD); // Light blue background
-    final iconBackgroundColor = isGranted
-        ? const Color(0xFFC8E6C9) // Light green icon background
-        : const Color(0xFF90CAF9); // Light blue icon background
-    final textColor = isGranted
-        ? const Color(0xFF2E7D32) // Dark green text
-        : const Color(0xFF1976D2); // Darker blue text
-    final iconColor = isGranted
-        ? const Color(0xFF2E7D32) // Dark green icon
-        : const Color(0xFF1976D2); // Darker blue icon
+    final micStatus = _micAccessGranted
+        ? 'Granted'
+        : (_micStatus == 'Checking...' ? 'Checking…' : _micStatus);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Microphone Test',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Colors.black,
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            'Microphone Test',
+            style: TextStyle(
+              color: Color(0xFF4B5563),
+              fontSize: 14,
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         Container(
-          padding: const EdgeInsets.all(16),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 24),
           decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(20),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: iconBackgroundColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.mic, color: iconColor, size: 24),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Row(
                   children: [
-                    Text(
-                      'Microphone access',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD6EAFF),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.mic_none_outlined,
+                        color: Color(0xFF48AAFF),
+                        size: 28,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isGranted ? 'Audio is clear' : _micStatus,
-                      style: TextStyle(fontSize: 14, color: textColor),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Microphone access',
+                            style: TextStyle(
+                              color: Color(0xFF48AAFF),
+                              fontSize: 20,
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w700,
+                              height: 1,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            micStatus,
+                            style: const TextStyle(
+                              color: Color(0xFF48AAFF),
+                              fontSize: 14,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                              height: 1,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              if (isGranted)
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: textColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.check, color: Colors.white, size: 16),
-                ),
+              const SizedBox(height: 15),
+              _buildNextButton(),
             ],
           ),
         ),
@@ -465,66 +503,93 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
     );
   }
 
-  Widget _buildContinueButton(BuildContext context) {
-    // Phase 1 is text-only and records nothing, so camera/mic permissions are
-    // optional — don't block Continue on them.
-    final isEnabled = !_isStartingSession;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: Text(
-            'Camera & mic are optional in this version',
-            style: TextStyle(fontSize: 12, color: Colors.grey),
-            textAlign: TextAlign.center,
+  Widget _buildNextButton() {
+    return _InnerShadow(
+      borderRadius: BorderRadius.circular(100),
+      child: SizedBox(
+        width: double.infinity,
+        height: 46,
+        child: ElevatedButton(
+          onPressed: _navigateToPreparation,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF9CA3AF),
+            foregroundColor: Colors.white,
+            shadowColor: Colors.transparent,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(100),
+            ),
+          ),
+          child: const Text(
+            'Next',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w500,
+              height: 1.13,
+            ),
           ),
         ),
-        Container(
-      width: double.infinity,
-      height: 56,
-      decoration: BoxDecoration(
-        gradient: isEnabled
-            ? const LinearGradient(
-                colors: [Color(0xFF1E83FF), Color(0xFF1976D2)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : null,
-        color: isEnabled ? null : Colors.grey[600],
-        borderRadius: BorderRadius.circular(30),
       ),
-      child: ElevatedButton(
-        onPressed: isEnabled ? _navigateToPreparation : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          disabledBackgroundColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(30),
-          ),
-        ),
-        child: _isStartingSession
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2.5,
-                ),
-              )
-            : const Text(
-                'Continue',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-      ),
-        ),
-      ],
     );
+  }
+}
+
+class _InnerShadow extends StatelessWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+
+  const _InnerShadow({
+    required this.child,
+    required this.borderRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: CustomPaint(
+        foregroundPainter: _InnerShadowPainter(borderRadius: borderRadius),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _InnerShadowPainter extends CustomPainter {
+  final BorderRadius borderRadius;
+
+  const _InnerShadowPainter({required this.borderRadius});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = borderRadius.toRRect(rect);
+    final outerRect = rect.inflate(18.4);
+    final shadowRRect = rrect.shift(const Offset(0, 1));
+    final shadowPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(outerRect)
+      ..addRRect(shadowRRect);
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+    canvas.drawPath(
+      shadowPath,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.30)
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          Shadow.convertRadiusToSigma(17.4),
+        ),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _InnerShadowPainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius;
   }
 }

@@ -14,16 +14,17 @@ class CustomBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: 75,
       margin: const EdgeInsets.only(top: 8, bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(40),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(100),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            color: Color(0x0D173674),
+            blurRadius: 9.15,
+            offset: Offset(0, 12),
           ),
         ],
       ),
@@ -66,7 +67,8 @@ class CustomBottomNav extends StatelessWidget {
     required String route,
   }) {
     final bool isActive = activeRoute == route;
-    final color = isActive ? const Color(0xFF1E83FF) : Colors.grey;
+    final color =
+        isActive ? const Color(0xFF48AAFF) : const Color(0xFF9CA3AF);
 
     return Expanded(
       child: InkWell(
@@ -85,16 +87,18 @@ class CustomBottomNav extends StatelessWidget {
           children: [
             SvgPicture.asset(
               iconPath,
-              height: 22,
-              width: 22,
+              height: 24,
+              width: 24,
               colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
             ),
             const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Inter',
+                height: 1,
                 color: color,
               ),
             ),

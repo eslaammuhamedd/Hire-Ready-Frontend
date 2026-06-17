@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:ai_interview/pages/interview_session_page.dart';
 import 'package:ai_interview/services/interview_service.dart';
@@ -24,6 +26,7 @@ class _InterviewPreparationPageState extends State<InterviewPreparationPage>
   bool _isSessionReady = false;
   Map<String, dynamic>? _sessionData;
   Timer? _animationTimer;
+  late final AnimationController _spinnerController;
 
   final List<Map<String, String>> _steps = [
     {
@@ -51,6 +54,8 @@ class _InterviewPreparationPageState extends State<InterviewPreparationPage>
   @override
   void initState() {
     super.initState();
+    _spinnerController = AnimationController(vsync: this)
+      ..repeat(period: const Duration(milliseconds: 1400));
     _startAnimationSequence();
     _startSessionCreation();
   }
@@ -58,6 +63,7 @@ class _InterviewPreparationPageState extends State<InterviewPreparationPage>
   @override
   void dispose() {
     _animationTimer?.cancel();
+    _spinnerController.dispose();
     super.dispose();
   }
 
@@ -139,143 +145,91 @@ class _InterviewPreparationPageState extends State<InterviewPreparationPage>
   Widget build(BuildContext context) {
     final stepConfig = _steps[_currentStep];
     final isFinalStep = _currentStep == 3;
-    final progressValue =
-        (_currentStep / 3).clamp(0.01, 1.0); // 0.01 starts the circle empty
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF3F4F6),
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
-            // Back button handling if not completed yet
-            Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: !isFinalStep
-                    ? IconButton(
-                        icon: const Icon(Icons.close, color: Colors.black54),
-                        onPressed: () {
-                          // Allow user to cancel before it finishes
-                          Navigator.pop(context);
-                        },
-                      )
-                    : const SizedBox(height: 48), // Spacer
+            if (!isFinalStep)
+              Positioned(
+                left: 20,
+                top: 16,
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Color(0xFF4B5563)),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ),
-            ),
-            Expanded(
-              child: Center(
+            Center(
+              child: Container(
+                width: 310,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 44, vertical: 76),
+                decoration: ShapeDecoration(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Dynamic Circular Progress / Checkmark
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 500),
+                      duration: const Duration(milliseconds: 350),
                       child: isFinalStep
-                          ? Container(
-                              key: const ValueKey('checkmark'),
-                              width: 100,
-                              height: 100,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF1E83FF),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.check,
-                                color: Colors.white,
-                                size: 50,
-                              ),
-                            )
-                          : Stack(
-                              key: const ValueKey('progress'),
-                              alignment: Alignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 100,
-                                  height: 100,
-                                  child: CircularProgressIndicator(
-                                    value: progressValue.toDouble(),
-                                    backgroundColor:
-                                        Colors.blue.withOpacity(0.1),
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                      Color(0xFF1E83FF),
-                                    ),
-                                    strokeWidth: 8,
-                                    strokeCap: StrokeCap.round,
-                                  ),
-                                ),
-                              ],
+                          ? const _ReadyCheckmark(key: ValueKey('ready'))
+                          : _PreparationSpinner(
+                              key: const ValueKey('loading'),
+                              animation: _spinnerController,
                             ),
                     ),
-                    const SizedBox(height: 40),
-                    // Animated Texts
+                    const SizedBox(height: 24),
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
+                      duration: const Duration(milliseconds: 250),
                       child: Column(
                         key: ValueKey<int>(_currentStep),
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            stepConfig['title']!,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
+                          SizedBox(
+                            width: 222,
+                            child: Text(
+                              stepConfig['title']!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFF4B5563),
+                                fontSize: 16,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w700,
+                                height: 1.13,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            stepConfig['subtitle']!,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey,
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            width: 222,
+                            child: Text(
+                              stepConfig['subtitle']!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFF9CA3AF),
+                                fontSize: 12,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w500,
+                                height: 1,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 24),
+                    _PreparationButton(
+                      enabled: isFinalStep,
+                      label: stepConfig['button']!,
+                      onPressed: _onStartPressed,
+                    ),
                   ],
-                ),
-              ),
-            ),
-            // Start Button
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 40),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                width: 200,
-                height: 50,
-                decoration: BoxDecoration(
-                  color:
-                      isFinalStep ? const Color(0xFF1E83FF) : Colors.grey[400],
-                  borderRadius: BorderRadius.circular(25),
-                  boxShadow: isFinalStep
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFF1E83FF).withOpacity(0.4),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          )
-                        ]
-                      : [],
-                ),
-                child: ElevatedButton(
-                  onPressed: isFinalStep ? _onStartPressed : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25),
-                    ),
-                  ),
-                  child: Text(
-                    stepConfig['button']!,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: isFinalStep ? Colors.white : Colors.white70,
-                    ),
-                  ),
                 ),
               ),
             ),
@@ -283,5 +237,198 @@ class _InterviewPreparationPageState extends State<InterviewPreparationPage>
         ),
       ),
     );
+  }
+}
+
+class _PreparationSpinner extends StatelessWidget {
+  final Animation<double> animation;
+
+  const _PreparationSpinner({
+    super.key,
+    required this.animation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 99,
+      height: 99,
+      child: CustomPaint(
+        painter: _PreparationSpinnerPainter(animation: animation),
+      ),
+    );
+  }
+}
+
+class _PreparationSpinnerPainter extends CustomPainter {
+  final Animation<double> animation;
+
+  _PreparationSpinnerPainter({required this.animation})
+      : super(repaint: animation);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final strokeWidth = 15.0;
+    final circleRect = rect.deflate(strokeWidth / 2);
+
+    final backgroundPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFD6EAFF).withValues(alpha: 0.6);
+
+    canvas.drawArc(circleRect, 0, math.pi * 2, false, backgroundPaint);
+
+    final startAngle = -math.pi / 2 + (animation.value * math.pi * 2);
+    final arcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..shader = SweepGradient(
+        startAngle: startAngle,
+        endAngle: startAngle + math.pi * 1.55,
+        colors: const [
+          Color(0xFFD6EAFF),
+          Color(0xFF83C8FF),
+          Color(0xFF1E83FF),
+        ],
+      ).createShader(circleRect);
+
+    canvas.drawArc(circleRect, startAngle, math.pi * 1.55, false, arcPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PreparationSpinnerPainter oldDelegate) {
+    return oldDelegate.animation != animation;
+  }
+}
+
+class _ReadyCheckmark extends StatelessWidget {
+  const _ReadyCheckmark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return _InnerShadow(
+      borderRadius: BorderRadius.circular(100),
+      child: Container(
+        width: 99,
+        height: 99,
+        decoration: const ShapeDecoration(
+          color: Color(0xFF0661FF),
+          shape: OvalBorder(),
+        ),
+        child: const Icon(
+          Icons.check_rounded,
+          color: Colors.white,
+          size: 59,
+        ),
+      ),
+    );
+  }
+}
+
+class _PreparationButton extends StatelessWidget {
+  final bool enabled;
+  final String label;
+  final VoidCallback onPressed;
+
+  const _PreparationButton({
+    required this.enabled,
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(100);
+
+    return _InnerShadow(
+      borderRadius: borderRadius,
+      child: SizedBox(
+        width: 163,
+        height: 46,
+        child: ElevatedButton(
+          onPressed: enabled ? onPressed : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF1E83FF),
+            disabledBackgroundColor: const Color(0xFF9CA3AF),
+            foregroundColor: Colors.white,
+            disabledForegroundColor: Colors.white,
+            shadowColor: Colors.transparent,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: borderRadius),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w500,
+              height: 1.13,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InnerShadow extends StatelessWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+
+  const _InnerShadow({
+    required this.child,
+    required this.borderRadius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: CustomPaint(
+        foregroundPainter: _InnerShadowPainter(borderRadius: borderRadius),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _InnerShadowPainter extends CustomPainter {
+  final BorderRadius borderRadius;
+
+  const _InnerShadowPainter({required this.borderRadius});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = borderRadius.toRRect(rect);
+    final outerRect = rect.inflate(18.4);
+    final shadowRRect = rrect.shift(const Offset(0, 1));
+    final shadowPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(outerRect)
+      ..addRRect(shadowRRect);
+
+    canvas.save();
+    canvas.clipRRect(rrect);
+    canvas.drawPath(
+      shadowPath,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.30)
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          Shadow.convertRadiusToSigma(17.4),
+        ),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _InnerShadowPainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius;
   }
 }
