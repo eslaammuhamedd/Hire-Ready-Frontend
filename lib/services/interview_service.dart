@@ -64,7 +64,10 @@ class InterviewService {
             : 'Could not start session',
       };
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 
@@ -91,7 +94,10 @@ class InterviewService {
             : 'Could not load question',
       };
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 
@@ -135,7 +141,10 @@ class InterviewService {
       }
       return {'success': true, 'answer_id': answerId};
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 
@@ -155,7 +164,10 @@ class InterviewService {
             : 'Could not complete session',
       };
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 
@@ -194,7 +206,10 @@ class InterviewService {
             : 'Could not delete session',
       };
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 
@@ -263,7 +278,10 @@ class InterviewService {
             : 'Could not load feedback',
       };
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 
@@ -331,7 +349,10 @@ class InterviewService {
             : 'Could not create answer',
       };
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 
@@ -379,7 +400,10 @@ class InterviewService {
             : 'Could not upload answer',
       };
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 
@@ -405,7 +429,10 @@ class InterviewService {
             : 'Could not finalize answer',
       };
     } catch (e) {
-      return {'success': false, 'message': 'Connection error: $e'};
+      return {
+        'success': false,
+        'message': 'Connection lost — check your network and try again.',
+      };
     }
   }
 }
