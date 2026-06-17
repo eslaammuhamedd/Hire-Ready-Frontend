@@ -1,9 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:ai_interview/config/app_routes.dart';
+import 'package:ai_interview/services/interview_service.dart';
 import 'package:ai_interview/widgets/custom_bottom_nav.dart';
 
-class ProgressPage extends StatelessWidget {
+class ProgressPage extends StatefulWidget {
   const ProgressPage({super.key});
+
+  @override
+  State<ProgressPage> createState() => _ProgressPageState();
+}
+
+class _ProgressPageState extends State<ProgressPage> {
+  bool _isLoading = true;
+  String? _error;
+  Map<String, dynamic>? _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final result = await InterviewService.getProgressSummary();
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      setState(() {
+        _data = (result['data'] as Map<String, dynamic>?) ?? {};
+        _error = null;
+        _isLoading = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _error = result['message'] ?? 'Could not load progress';
+      _isLoading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,26 +52,33 @@ class ProgressPage extends StatelessWidget {
               child: _buildAppBar(context),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 4,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 8),
-                    _buildTitleSection(),
-                    const SizedBox(height: 24),
-                    _buildMetricsRow(),
-                    const SizedBox(height: 20),
-                    _buildPerformanceTrendCard(),
-                    const SizedBox(height: 16),
-                    _buildCategoryPerformanceCard(),
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
+              child: _isLoading
+                  ? const Center(
+                      child:
+                          CircularProgressIndicator(color: Color(0xFF1E83FF)),
+                    )
+                  : _error != null
+                      ? _buildErrorState()
+                      : SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 4,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 8),
+                              _buildTitleSection(),
+                              const SizedBox(height: 24),
+                              _buildMetricsRow(),
+                              const SizedBox(height: 20),
+                              _buildPerformanceTrendCard(),
+                              const SizedBox(height: 16),
+                              _buildCategoryPerformanceCard(),
+                              const SizedBox(height: 24),
+                            ],
+                          ),
+                        ),
             ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -44,6 +86,70 @@ class ProgressPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, color: Colors.red, size: 56),
+            const SizedBox(height: 16),
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, color: Colors.black54),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _isLoading = true;
+                  _error = null;
+                });
+                _load();
+              },
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Map<String, dynamic> get _progress => _data ?? <String, dynamic>{};
+
+  List<Map<String, dynamic>> get _trend {
+    final trend = _progress['trend'];
+    if (trend is List) return trend.cast<Map<String, dynamic>>();
+    return [];
+  }
+
+  num _asNum(dynamic value) => value is num ? value : 0;
+
+  String _formatMinutes(dynamic value) {
+    final minutes = _asNum(value).round();
+    if (minutes < 60) return '${minutes}m';
+
+    final hours = minutes / 60;
+    if (minutes % 60 == 0) return '${hours.round()}h';
+    return '${hours.toStringAsFixed(1)}h';
+  }
+
+  List<String> _xLabels(int length) {
+    return List.generate(length, (index) => '#${index + 1}');
+  }
+
+  Widget _buildTrendPlaceholder() {
+    return const Center(
+      child: Text(
+        'Complete more sessions to see your trend',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 14, color: Color(0xFF9CA3AF)),
       ),
     );
   }
@@ -113,6 +219,11 @@ class ProgressPage extends StatelessWidget {
   }
 
   Widget _buildMetricsRow() {
+    final avgScore = _asNum(_progress['avg_score']).round().toString();
+    final bestScore = _asNum(_progress['best_score']).round().toString();
+    final practiceTime = _formatMinutes(_progress['total_practice_minutes']);
+    final sessions = _asNum(_progress['completed_sessions']).round().toString();
+
     return Column(
       children: [
         Row(
@@ -120,7 +231,7 @@ class ProgressPage extends StatelessWidget {
             Expanded(
               child: _buildMetricCard(
                 label: 'Avg Score',
-                value: '72',
+                value: avgScore,
                 color: Colors.orange,
               ),
             ),
@@ -128,7 +239,7 @@ class ProgressPage extends StatelessWidget {
             Expanded(
               child: _buildMetricCard(
                 label: 'Best Score',
-                value: '91',
+                value: bestScore,
                 color: Colors.green,
               ),
             ),
@@ -140,7 +251,7 @@ class ProgressPage extends StatelessWidget {
             Expanded(
               child: _buildMetricCard(
                 label: 'Practice Time',
-                value: '4h',
+                value: practiceTime,
                 color: const Color(0xFF1E83FF),
               ),
             ),
@@ -148,7 +259,7 @@ class ProgressPage extends StatelessWidget {
             Expanded(
               child: _buildMetricCard(
                 label: 'Session numbers',
-                value: '3',
+                value: sessions,
                 color: const Color(0xFF1E83FF),
               ),
             ),
@@ -202,6 +313,11 @@ class ProgressPage extends StatelessWidget {
   }
 
   Widget _buildPerformanceTrendCard() {
+    final trend = _trend;
+    final scores =
+        trend.map((session) => _asNum(session['final_score']).toDouble()).toList();
+    final labels = _xLabels(trend.length);
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -229,11 +345,14 @@ class ProgressPage extends StatelessWidget {
           const SizedBox(height: 20),
           SizedBox(
             height: 180,
-            child: _buildLineChart(
-              dataPoints: [100, 100],
-              lineColor: Colors.purple,
-              showLegend: false,
-            ),
+            child: trend.length >= 2
+                ? _buildLineChart(
+                    dataPoints: scores,
+                    lineColor: Colors.purple,
+                    xLabels: labels,
+                    showLegend: false,
+                  )
+                : _buildTrendPlaceholder(),
           ),
         ],
       ),
@@ -241,6 +360,18 @@ class ProgressPage extends StatelessWidget {
   }
 
   Widget _buildCategoryPerformanceCard() {
+    final trend = _trend;
+    final labels = _xLabels(trend.length);
+    final facial = trend
+        .map((session) => _asNum(session['behavioral_score']).toDouble())
+        .toList();
+    final voice = trend
+        .map((session) => _asNum(session['communication_score']).toDouble())
+        .toList();
+    final content = trend
+        .map((session) => _asNum(session['technical_score']).toDouble())
+        .toList();
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -266,7 +397,20 @@ class ProgressPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          SizedBox(height: 180, child: _buildMultiLineChart()),
+          SizedBox(
+            height: 180,
+            child: trend.length >= 2
+                ? _buildMultiLineChart(
+                    series: [facial, voice, content],
+                    colors: const [
+                      Colors.purple,
+                      Color(0xFF1E83FF),
+                      Color(0xFF6A1B9A),
+                    ],
+                    xLabels: labels,
+                  )
+                : _buildTrendPlaceholder(),
+          ),
           const SizedBox(height: 16),
           _buildLegend(),
         ],
@@ -277,18 +421,31 @@ class ProgressPage extends StatelessWidget {
   Widget _buildLineChart({
     required List<double> dataPoints,
     required Color lineColor,
+    required List<String> xLabels,
     bool showLegend = false,
   }) {
     return CustomPaint(
       size: const Size(double.infinity, 180),
-      painter: _LineChartPainter(dataPoints: dataPoints, lineColor: lineColor),
+      painter: _LineChartPainter(
+        dataPoints: dataPoints,
+        lineColor: lineColor,
+        xLabels: xLabels,
+      ),
     );
   }
 
-  Widget _buildMultiLineChart() {
+  Widget _buildMultiLineChart({
+    required List<List<double>> series,
+    required List<Color> colors,
+    required List<String> xLabels,
+  }) {
     return CustomPaint(
       size: const Size(double.infinity, 180),
-      painter: _MultiLineChartPainter(),
+      painter: _MultiLineChartPainter(
+        series: series,
+        colors: colors,
+        xLabels: xLabels,
+      ),
     );
   }
 
@@ -323,8 +480,13 @@ class ProgressPage extends StatelessWidget {
 class _LineChartPainter extends CustomPainter {
   final List<double> dataPoints;
   final Color lineColor;
+  final List<String> xLabels;
 
-  _LineChartPainter({required this.dataPoints, required this.lineColor});
+  _LineChartPainter({
+    required this.dataPoints,
+    required this.lineColor,
+    required this.xLabels,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -334,7 +496,6 @@ class _LineChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     final yAxisLabels = [0, 25, 50, 75, 100];
-    final xAxisLabels = ['#1', '#2'];
     final padding = 40.0;
     final chartWidth = size.width - padding * 2;
     final chartHeight = size.height - padding * 2;
@@ -355,10 +516,10 @@ class _LineChartPainter extends CustomPainter {
     }
 
     // Draw X-axis labels
-    for (int i = 0; i < xAxisLabels.length; i++) {
-      final x = padding + (chartWidth / (xAxisLabels.length - 1)) * i;
+    for (int i = 0; i < xLabels.length; i++) {
+      final x = padding + (chartWidth / (xLabels.length - 1)) * i;
       final textPainter = TextPainter(
-        text: TextSpan(text: xAxisLabels[i], style: textStyle),
+        text: TextSpan(text: xLabels[i], style: textStyle),
         textDirection: TextDirection.ltr,
       );
       textPainter.layout();
@@ -408,14 +569,27 @@ class _LineChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LineChartPainter oldDelegate) {
+    return oldDelegate.dataPoints != dataPoints ||
+        oldDelegate.lineColor != lineColor ||
+        oldDelegate.xLabels != xLabels;
+  }
 }
 
 class _MultiLineChartPainter extends CustomPainter {
+  final List<List<double>> series;
+  final List<Color> colors;
+  final List<String> xLabels;
+
+  _MultiLineChartPainter({
+    required this.series,
+    required this.colors,
+    required this.xLabels,
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
     final yAxisLabels = [0, 25, 50, 75, 100];
-    final xAxisLabels = ['#1', '#2'];
     final padding = 40.0;
     final chartWidth = size.width - padding * 2;
     final chartHeight = size.height - padding * 2;
@@ -436,10 +610,10 @@ class _MultiLineChartPainter extends CustomPainter {
     }
 
     // Draw X-axis labels
-    for (int i = 0; i < xAxisLabels.length; i++) {
-      final x = padding + (chartWidth / (xAxisLabels.length - 1)) * i;
+    for (int i = 0; i < xLabels.length; i++) {
+      final x = padding + (chartWidth / (xLabels.length - 1)) * i;
       final textPainter = TextPainter(
-        text: TextSpan(text: xAxisLabels[i], style: textStyle),
+        text: TextSpan(text: xLabels[i], style: textStyle),
         textDirection: TextDirection.ltr,
       );
       textPainter.layout();
@@ -462,25 +636,10 @@ class _MultiLineChartPainter extends CustomPainter {
       );
     }
 
-    // Draw three lines: Facial (purple ~92), Voice (blue ~87), Content (dark purple ~97)
-    final lines = [
-      {
-        'points': [92.0, 92.0],
-        'color': Colors.purple,
-      },
-      {
-        'points': [87.0, 87.0],
-        'color': const Color(0xFF1E83FF),
-      },
-      {
-        'points': [97.0, 97.0],
-        'color': const Color(0xFF6A1B9A),
-      },
-    ];
-
-    for (var line in lines) {
-      final points = line['points'] as List<double>;
-      final color = line['color'] as Color;
+    for (int lineIndex = 0; lineIndex < series.length; lineIndex++) {
+      final points = series[lineIndex];
+      if (points.length < 2) continue;
+      final color = colors[lineIndex];
       final paint = Paint()
         ..color = color
         ..strokeWidth = 3
@@ -511,5 +670,9 @@ class _MultiLineChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _MultiLineChartPainter oldDelegate) {
+    return oldDelegate.series != series ||
+        oldDelegate.colors != colors ||
+        oldDelegate.xLabels != xLabels;
+  }
 }

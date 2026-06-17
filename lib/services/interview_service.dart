@@ -293,6 +293,19 @@ class InterviewService {
     }
   }
 
+  static Future<Map<String, dynamic>> getProgressSummary() async {
+    try {
+      final res = await ApiService.get('/progress/summary');
+      final body = jsonDecode(res.body);
+      if (res.statusCode == 200 && body is Map<String, dynamic>) {
+        return {'success': true, 'data': body};
+      }
+      return {'success': false, 'message': 'Could not load progress'};
+    } catch (e) {
+      return {'success': false, 'message': 'Failed to load progress: $e'};
+    }
+  }
+
   // ── Video answer flow (Phase 2) ─────────────────────────────────────
   // Split from submitAnswer (which creates+finalizes in one call): video needs
   // an answer_id BEFORE the clip is uploaded.
