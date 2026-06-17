@@ -228,19 +228,31 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
       _snack('Saved, but: ${uploaded['warning']}');
     }
 
-    await InterviewService.finalizeAnswer(
+    final finalized = await InterviewService.finalizeAnswer(
       sessionId: widget.sessionId,
       answerId: answerId,
     );
     if (!mounted) return;
+    if (finalized['success'] != true) {
+      _snack('Your answer was saved, but feedback generation failed.');
+    }
     _endSubmitting();
     await _loadNextQuestion();
   }
 
   Future<void> _completeAndGoToFeedback() async {
     _beginSubmitting();
-    await InterviewService.endSession(widget.sessionId);
+    final res = await InterviewService.endSession(widget.sessionId);
     if (!mounted) return;
+    if (res['success'] != true) {
+      _endSubmitting();
+      setState(() {
+        _isLoadingQuestion = false;
+        _loadError =
+            res['message'] ?? 'Could not finish the interview. Please try again.';
+      });
+      return;
+    }
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
