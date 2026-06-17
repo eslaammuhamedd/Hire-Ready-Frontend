@@ -357,32 +357,56 @@ class _InterviewSessionPageState extends State<InterviewSessionPage> {
 
   Widget _buildOverlay() {
     return Container(
-      color: Colors.black.withOpacity(0.5),
+      color: Colors.black.withOpacity(0.35),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(color: Colors.white),
-            const SizedBox(height: 16),
-            const Text('Analyzing your response',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  decoration: TextDecoration.none,
-                )),
-            const SizedBox(height: 8),
-            Text(
-              _videoMode
-                  ? '${_analyzeElapsed}s elapsed · this can take up to a minute'
-                  : '${_analyzeElapsed}s elapsed',
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 13,
-                decoration: TextDecoration.none,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
+          margin: const EdgeInsets.symmetric(horizontal: 40),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1F000000),
+                blurRadius: 24,
+                offset: Offset(0, 10),
               ),
-            ),
-          ],
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(
+                width: 44,
+                height: 44,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3.5,
+                  color: Color(0xFF1E83FF),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text('Analyzing your response',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF111827),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.none,
+                  )),
+              const SizedBox(height: 6),
+              Text(
+                _videoMode
+                    ? '${_analyzeElapsed}s elapsed · this can take up to a minute'
+                    : '${_analyzeElapsed}s elapsed',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF6B7280),
+                  fontSize: 13,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

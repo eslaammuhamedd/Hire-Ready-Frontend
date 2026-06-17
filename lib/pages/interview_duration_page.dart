@@ -148,9 +148,17 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
       data: SliderTheme.of(context).copyWith(
         activeTrackColor: const Color(0xFF1E83FF),
         inactiveTrackColor: const Color(0xFFE3F2FD),
-        thumbColor: const Color(0xFF1E83FF),
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-        trackHeight: 4,
+        thumbColor: Colors.white,
+        trackHeight: 8,
+        trackShape: const RoundedRectSliderTrackShape(),
+        thumbShape: const RoundSliderThumbShape(
+          enabledThumbRadius: 12,
+          elevation: 3,
+        ),
+        overlayColor: const Color(0x291E83FF),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
+        activeTickMarkColor: Colors.white,
+        inactiveTickMarkColor: const Color(0xFF90CAF9),
       ),
       child: Slider(
         value: _sliderValue,

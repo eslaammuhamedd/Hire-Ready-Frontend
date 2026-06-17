@@ -131,7 +131,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                       if (strengths.isNotEmpty)
                         _buildFeedbackCard(
                           title: 'Key Strengths',
-                          items: strengths,
+                          items: strengths.take(3).toList(),
                           icon: Icons.check_circle,
                           color: const Color(0xFF4CAF50),
                         ),
