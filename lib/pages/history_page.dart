@@ -336,54 +336,39 @@ class _HistoryPageState extends State<HistoryPage> {
   // ── Score Badge ─────────────────────────────────────────────────────
   Widget _buildScoreBadge(int score) {
     Color badgeColor;
+    double horizontalPadding;
     if (score <= 0) {
       badgeColor = const Color(0xFFAEB7C4);
+      horizontalPadding = 8;
     } else if (score >= 80) {
       badgeColor = const Color(0xFF39CEA0);
+      horizontalPadding = 7;
     } else if (score >= 60) {
       badgeColor = const Color(0xFFFC9947);
+      horizontalPadding = 8;
     } else {
       badgeColor = const Color(0xFFEC7D81);
+      horizontalPadding = 8;
     }
 
     return Container(
-      constraints: const BoxConstraints(minWidth: 38, minHeight: 35),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: 8,
+      ),
       decoration: BoxDecoration(
         color: badgeColor,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.center,
-                    colors: [
-                      Color(0x2EFFFFFF),
-                      Color(0x00FFFFFF),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Text(
-            '$score%',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w500,
-              fontFamily: 'Inter',
-              fontSize: 12,
-              height: 19 / 12,
-            ),
-          ),
-        ],
+      child: Text(
+        '$score%',
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w500,
+          fontFamily: 'Inter',
+          fontSize: 12,
+          height: 19 / 12,
+        ),
       ),
     );
   }

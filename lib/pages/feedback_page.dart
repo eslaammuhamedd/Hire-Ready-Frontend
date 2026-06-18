@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:ai_interview/config/app_routes.dart';
 import 'package:ai_interview/services/interview_service.dart';
@@ -13,11 +14,23 @@ class FeedbackPage extends StatefulWidget {
 }
 
 class _FeedbackPageState extends State<FeedbackPage> {
+  static const _primary = Color(0xFF1E83FF);
+  static const _scoreBlue = Color(0xFF48AAFF);
+  static const _deepBlue = Color(0xFF0661FF);
+  static const _lightBlue = Color(0xFFB5DDFF);
+  static const _trackLight = Color(0xFFD6EAFF);
+  static const _greenPill = Color(0xFF39CEA0);
+  static const _selectedTab = Color(0xFF83C8FF);
+  static const _bodyText = Color(0xFF4B5563);
+  static const _mutedText = Color(0xFF9CA3AF);
+  static const _pageGrey = Color(0xFFF3F4F6);
+  static const _cardShadow = Color(0x14789FCF);
+
   bool _isLoading = true;
   bool _isDeleting = false;
   String? _errorMessage;
   Map<String, dynamic>? _feedbackData;
-  int _selectedQuestion = 0; // index of the selected Q in Response Evaluation
+  int _selectedQuestion = 0;
 
   @override
   void initState() {
@@ -96,7 +109,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CircularProgressIndicator(color: Color(0xFF1E83FF)),
+              CircularProgressIndicator(color: _primary),
               SizedBox(height: 16),
               Text(
                 'Generating your feedback...',
@@ -139,10 +152,10 @@ class _FeedbackPageState extends State<FeedbackPage> {
     }
 
     final data = _feedbackData ?? {};
-    final overallScore = (data['overall_score'] ?? 0).toDouble();
-    final voiceScore = (data['voice_score'] ?? 0).toDouble();
-    final facialScore = (data['facial_score'] ?? 0).toDouble();
-    final contentScore = (data['content_score'] ?? 0).toDouble();
+    final overallScore = _asDouble(data['overall_score']);
+    final voiceScore = _asDouble(data['voice_score']);
+    final facialScore = _asDouble(data['facial_score']);
+    final contentScore = _asDouble(data['content_score']);
     final strengths = List<String>.from(data['strengths'] ?? []);
     final weaknesses = List<String>.from(data['weaknesses'] ?? []);
     final suggestions = List<String>.from(data['suggestions'] ?? []);
@@ -154,122 +167,54 @@ class _FeedbackPageState extends State<FeedbackPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF90CAF9), Color(0xFFE3F2FD), Colors.white],
-            stops: [0.0, 0.35, 0.6],
+            colors: [
+              _primary,
+              _scoreBlue,
+              Color(0xB385C4FB),
+              _pageGrey,
+              _pageGrey,
+            ],
+            stops: [0, 0.09, 0.21, 0.45, 1.0],
           ),
         ),
         child: SafeArea(
-          child: Column(
-            children: [
-              // App bar
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: _buildAppBar(context),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 10),
-                      _buildOverallScore(overallScore),
-                      const SizedBox(height: 32),
-                      _buildScoreCards(voiceScore, facialScore, contentScore),
-                      const SizedBox(height: 28),
-                      if (strengths.isNotEmpty)
-                        _buildFeedbackCard(
-                          title: 'Key Strengths',
-                          items: strengths.take(3).toList(),
-                          icon: Icons.check_circle,
-                          color: const Color(0xFF4CAF50),
-                        ),
-                      const SizedBox(height: 20),
-                      if (weaknesses.isNotEmpty || suggestions.isNotEmpty)
-                        _buildFeedbackCard(
-                          title: 'Improvement Suggestions',
-                          items: (suggestions.isNotEmpty
-                                  ? suggestions
-                                  : weaknesses)
-                              .take(3)
-                              .toList(),
-                          icon: Icons.lightbulb,
-                          color: const Color(0xFFFFA726),
-                        ),
-                      const SizedBox(height: 28),
-                      if (qaPairs.isNotEmpty) _buildResponseEvaluation(qaPairs),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
-              ),
-              // Bottom buttons
-              _buildBottomButtons(context),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── App Bar ─────────────────────────────────────────────────────────
-  Widget _buildAppBar(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-          ),
-          child: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new,
-                size: 18, color: Colors.black54),
-            padding: EdgeInsets.zero,
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
-        Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-          ),
-          child: IconButton(
-            icon: const Icon(Icons.settings_outlined,
-                size: 18, color: Color(0xFF4B5563)),
-            padding: EdgeInsets.zero,
-            onPressed: () => Navigator.pushNamed(context, '/settings'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ── Overall Score ───────────────────────────────────────────────────
-  Widget _buildOverallScore(double score) {
-    return Center(
-      child: SizedBox(
-        height: 180,
-        width: 180,
-        child: CustomPaint(
-          painter: _CircularScorePainter(
-            score: score,
-            strokeWidth: 14,
-            backgroundColor: Colors.white.withOpacity(0.3),
-            progressColor: const Color(0xFF1E83FF),
-          ),
           child: Center(
-            child: Text(
-              '${score.round()}',
-              style: const TextStyle(
-                fontSize: 52,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1E83FF),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 344),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(0, 34, 0, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(context),
+                    const SizedBox(height: 34),
+                    _buildOverallScore(overallScore),
+                    const SizedBox(height: 42),
+                    _buildMetricCards(voiceScore, facialScore, contentScore),
+                    const SizedBox(height: 22),
+                    _buildFeedbackCard(
+                      title: 'Key Strengths',
+                      items: strengths.take(3).toList(),
+                      icon: Icons.workspace_premium_outlined,
+                      color: _greenPill,
+                      pillRadius: 100,
+                    ),
+                    const SizedBox(height: 22),
+                    _buildFeedbackCard(
+                      title: 'Improvement Suggestions',
+                      items: (suggestions.isNotEmpty ? suggestions : weaknesses)
+                          .take(3)
+                          .toList(),
+                      icon: Icons.lightbulb_outline,
+                      color: _primary,
+                      pillRadius: 16,
+                    ),
+                    const SizedBox(height: 36),
+                    if (qaPairs.isNotEmpty) _buildResponseEvaluation(qaPairs),
+                    const SizedBox(height: 32),
+                    _buildBottomButtons(context),
+                  ],
+                ),
               ),
             ),
           ),
@@ -278,162 +223,275 @@ class _FeedbackPageState extends State<FeedbackPage> {
     );
   }
 
-  // ── Three Score Cards ──────────────────────────────────────────────
-  Widget _buildScoreCards(
-      double voiceScore, double facialScore, double contentScore) {
+  double _asDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  Widget _buildHeader(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _buildScoreCard(
-          score: voiceScore,
-          label: 'Voice\n& Tone',
-          color: const Color(0xFF90CAF9),
+        _circleIconButton(
+          icon: Icons.arrow_back_ios_new,
+          color: _bodyText,
+          onPressed: () => Navigator.pop(context),
         ),
-        _buildScoreCard(
-          score: facialScore,
-          label: 'Facial\nExpression',
-          color: const Color(0xFF1E83FF),
+        const Spacer(),
+        _circleIconButton(
+          icon: Icons.settings_outlined,
+          color: _bodyText,
+          onPressed: () => Navigator.pushNamed(context, AppRoutes.settings),
         ),
-        _buildScoreCard(
-          score: contentScore,
-          label: 'Content\nQuality',
-          color: const Color(0xFF1565C0),
+        const SizedBox(width: 10),
+        _circleIconButton(
+          icon: Icons.delete_outline,
+          color: Colors.redAccent,
+          onPressed: _isDeleting ? null : _deleteSession,
+          isLoading: _isDeleting,
         ),
       ],
     );
   }
 
-  Widget _buildScoreCard({
+  Widget _circleIconButton({
+    required IconData icon,
+    required Color color,
+    required VoidCallback? onPressed,
+    bool isLoading = false,
+  }) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: isLoading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.redAccent,
+                ),
+              )
+            : Icon(icon, size: 18, color: color),
+      ),
+    );
+  }
+
+  Widget _buildOverallScore(double score) {
+    return Center(
+      child: SizedBox(
+        width: 190,
+        height: 190,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: const Size(180, 180),
+              painter: _CircularScorePainter(
+                score: score,
+                strokeWidth: 14,
+                backgroundColor: _trackLight,
+                progressColor: _scoreBlue,
+              ),
+            ),
+            Container(
+              width: 130,
+              height: 130,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '${score.round()}',
+                style: const TextStyle(
+                  color: _scoreBlue,
+                  fontSize: 58,
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w600,
+                  height: 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMetricCards(
+    double voiceScore,
+    double facialScore,
+    double contentScore,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildMetricCard(
+            score: voiceScore,
+            label: 'Voice\n& Tone',
+            color: _lightBlue,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildMetricCard(
+            score: facialScore,
+            label: 'Facial\nExpression',
+            color: _scoreBlue,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildMetricCard(
+            score: contentScore,
+            label: 'Content\nQuality',
+            color: _deepBlue,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMetricCard({
     required double score,
     required String label,
     required Color color,
   }) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 76,
-          width: 76,
-          child: CustomPaint(
-            painter: _CircularScorePainter(
-              score: score,
-              strokeWidth: 8,
-              backgroundColor: Colors.white.withOpacity(0.3),
-              progressColor: color,
-            ),
-            child: Center(
-              child: Text(
-                '${score.round()}',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: color,
+    return Container(
+      height: 136,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      decoration: _cardDecoration(),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 64,
+            height: 64,
+            child: CustomPaint(
+              painter: _CircularScorePainter(
+                score: score,
+                strokeWidth: 8,
+                backgroundColor: _trackLight,
+                progressColor: color,
+              ),
+              child: Center(
+                child: Text(
+                  '${score.round()}',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 24,
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: Colors.black87,
-            height: 1.3,
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _bodyText,
+              fontSize: 12,
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w700,
+              height: 1.17,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  // ── Feedback Card (Strengths / Suggestions) ────────────────────────
   Widget _buildFeedbackCard({
     required String title,
     required List<String> items,
     required IconData icon,
     required Color color,
+    required double pillRadius,
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 22),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title with pill badge
           Center(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(pillRadius),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(icon, color: Colors.white, size: 16),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                   Text(
                     title,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 14,
+                      fontSize: 16,
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
+                      height: 1.13,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          ...items.map((item) => Padding(
-                padding: const EdgeInsets.only(bottom: 12.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      margin: const EdgeInsets.only(top: 7, right: 12),
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: Colors.grey,
-                        shape: BoxShape.circle,
+          if (items.isNotEmpty) const SizedBox(height: 24),
+          ...items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 5,
+                    height: 5,
+                    margin: const EdgeInsets.only(top: 8, right: 12),
+                    decoration: const BoxDecoration(
+                      color: _mutedText,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: const TextStyle(
+                        color: _mutedText,
+                        fontSize: 12,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w500,
+                        height: 1.58,
                       ),
                     ),
-                    Expanded(
-                      child: Text(
-                        item,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Colors.black87,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              )),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  // ── Response Evaluation ────────────────────────────────────────────
   Widget _buildResponseEvaluation(List<Map<String, dynamic>> qaPairs) {
-    final selectedQ = _selectedQuestion < qaPairs.length
-        ? qaPairs[_selectedQuestion]
-        : qaPairs.first;
+    final safeIndex = _selectedQuestion.clamp(0, qaPairs.length - 1);
+    final selectedQ = qaPairs[safeIndex];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -441,42 +499,50 @@ class _FeedbackPageState extends State<FeedbackPage> {
         const Text(
           'Response evaluation',
           style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+            color: _bodyText,
+            fontSize: 16,
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.w600,
+            height: 1.13,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Question tabs (left side)
             SizedBox(
-              width: 48,
+              width: 45,
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: List.generate(qaPairs.length, (i) {
-                  final isSelected = i == _selectedQuestion;
+                  final isSelected = i == safeIndex;
                   return GestureDetector(
-                    onTap: () {
-                      setState(() => _selectedQuestion = i);
-                    },
+                    onTap: () => setState(() => _selectedQuestion = i),
                     child: Container(
-                      width: 48,
-                      height: 40,
-                      margin: const EdgeInsets.only(bottom: 4),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF1E83FF)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      height: 45,
                       alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isSelected ? _selectedTab : Colors.white,
+                        border: i == 0
+                            ? null
+                            : const Border(
+                                top: BorderSide(color: Color(0xFFE5E7EB)),
+                              ),
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(i == 0 ? 16 : 0),
+                          bottomLeft: Radius.circular(
+                            i == qaPairs.length - 1 ? 16 : 0,
+                          ),
+                        ),
+                      ),
                       child: Text(
                         'Q${i + 1}',
                         style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected ? Colors.white : Colors.black54,
+                          color: isSelected ? Colors.white : _bodyText,
+                          fontSize: 12,
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w500,
+                          height: 1.58,
                         ),
                       ),
                     ),
@@ -484,15 +550,23 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 }),
               ),
             ),
-            const SizedBox(width: 12),
-            // Q&A content (right side)
             Expanded(
               child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
+                constraints: const BoxConstraints(minHeight: 215),
+                padding: const EdgeInsets.all(22),
+                decoration: const BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
+                  borderRadius: BorderRadius.only(
+                    topRight: Radius.circular(16),
+                    bottomRight: Radius.circular(16),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _cardShadow,
+                      blurRadius: 21.7,
+                      offset: Offset(0, 10),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,18 +574,22 @@ class _FeedbackPageState extends State<FeedbackPage> {
                     Text(
                       'Q:${selectedQ['question'] ?? ''}',
                       style: const TextStyle(
+                        color: _scoreBlue,
                         fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E83FF),
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                        height: 1,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     Text(
                       'A: ${selectedQ['answer'] ?? '(No answer)'}',
                       style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.black87,
-                        height: 1.5,
+                        color: _bodyText,
+                        fontSize: 12,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w600,
+                        height: 1.58,
                       ),
                     ),
                   ],
@@ -524,66 +602,88 @@ class _FeedbackPageState extends State<FeedbackPage> {
     );
   }
 
-  // ── Bottom Buttons ─────────────────────────────────────────────────
   Widget _buildBottomButtons(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Row(
-        children: [
-          // Delete button
-          Expanded(
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 46,
             child: OutlinedButton.icon(
-              onPressed: _isDeleting ? null : _deleteSession,
-              icon: _isDeleting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.redAccent,
-                      ),
-                    )
-                  : const Icon(Icons.delete_outline, size: 18),
-              label: Text(_isDeleting ? 'Deleting...' : 'Delete'),
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Report generation coming soon!'),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.download, size: 18),
+              label: const Text('Report'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.redAccent,
-                disabledForegroundColor: const Color(0x99FF5252),
-                side: const BorderSide(color: Colors.redAccent),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                foregroundColor: _primary,
+                side: const BorderSide(color: _primary),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w500,
+                  height: 1.13,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          // Practice again button
-          Expanded(
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: SizedBox(
+            height: 46,
             child: ElevatedButton.icon(
               onPressed: () {
-                // Navigate back to home to start a new interview
-                Navigator.of(context)
-                    .pushNamedAndRemoveUntil('/home', (route) => false);
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  AppRoutes.home,
+                  (route) => false,
+                );
               },
               icon: const Icon(Icons.refresh, size: 18),
               label: const Text('Practice again'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E83FF),
+                backgroundColor: _primary,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                elevation: 0,
+                shadowColor: Colors.transparent,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w500,
+                  height: 1.13,
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: const [
+        BoxShadow(
+          color: _cardShadow,
+          blurRadius: 21.7,
+          offset: Offset(0, 10),
+        ),
+      ],
     );
   }
 }
 
-// ── Custom Painter for circular score ──────────────────────────────
 class _CircularScorePainter extends CustomPainter {
   final double score;
   final double strokeWidth;
@@ -600,9 +700,8 @@ class _CircularScorePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width - strokeWidth) / 2;
+    final radius = (size.shortestSide - strokeWidth) / 2;
 
-    // Background circle
     final bgPaint = Paint()
       ..color = backgroundColor
       ..strokeWidth = strokeWidth
@@ -611,14 +710,14 @@ class _CircularScorePainter extends CustomPainter {
 
     canvas.drawCircle(center, radius, bgPaint);
 
-    // Progress arc
     final progressPaint = Paint()
       ..color = progressColor
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
-    final sweepAngle = 2 * pi * (score / 100);
+    final normalized = score.clamp(0, 100).toDouble() / 100;
+    final sweepAngle = 2 * pi * normalized;
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
       -pi / 2,
@@ -630,6 +729,9 @@ class _CircularScorePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CircularScorePainter oldDelegate) {
-    return oldDelegate.score != score;
+    return oldDelegate.score != score ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.backgroundColor != backgroundColor ||
+        oldDelegate.progressColor != progressColor;
   }
 }
