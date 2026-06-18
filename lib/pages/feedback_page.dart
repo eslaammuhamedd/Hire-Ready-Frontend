@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:ai_interview/config/app_routes.dart';
 import 'package:ai_interview/services/interview_service.dart';
+import '../services/pdf_service.dart';
+import 'pdf_preview_page.dart';
 
 class FeedbackPage extends StatefulWidget {
   final int sessionId;
@@ -96,6 +98,39 @@ class _FeedbackPageState extends State<FeedbackPage> {
       SnackBar(
         content: Text(
           'Failed to delete: ${result['message'] ?? 'Could not delete session'}',
+        ),
+      ),
+    );
+  }
+
+  void _openReport() {
+    final d = _feedbackData ?? const {};
+
+    int n(dynamic v) => v == null ? 0 : (v as num).round();
+    List<String> sl(dynamic v) =>
+        (v as List?)?.map((e) => e.toString()).toList() ?? const [];
+
+    final suggestions = sl(d['suggestions']);
+    final qa = ((d['qa_pairs'] as List?) ?? const [])
+        .map<Map<String, String>>((e) => {
+              'question': (e['question'] ?? '').toString(),
+              'answer': (e['answer'] ?? '').toString(),
+            })
+        .toList();
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PdfPreviewPage(
+          pdfService: PdfService(),
+          score: n(d['overall_score']),
+          voiceScore: n(d['voice_score']),
+          facialScore: n(d['facial_score']),
+          contentScore: n(d['content_score']),
+          strengths: sl(d['strengths']),
+          improvements:
+              suggestions.isNotEmpty ? suggestions : sl(d['weaknesses']),
+          qaList: qa,
         ),
       ),
     );
@@ -609,13 +644,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
           child: SizedBox(
             height: 46,
             child: OutlinedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Report generation coming soon!'),
-                  ),
-                );
-              },
+              onPressed: _openReport,
               icon: const Icon(Icons.download, size: 18),
               label: const Text('Report'),
               style: OutlinedButton.styleFrom(

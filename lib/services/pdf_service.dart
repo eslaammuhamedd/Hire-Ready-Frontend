@@ -1,7 +1,7 @@
 import 'dart:typed_data';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 class PdfService {
   Future<Uint8List> generateHistoryReport({
@@ -16,8 +16,12 @@ class PdfService {
   }) async {
     final pdf = pw.Document();
 
-    final font = await PdfGoogleFonts.poppinsRegular();
-    final fontBold = await PdfGoogleFonts.poppinsBold();
+    final font = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/Poppins-Regular.ttf'),
+    );
+    final fontBold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/Poppins-Bold.ttf'),
+    );
 
     pdf.addPage(
       pw.MultiPage(
