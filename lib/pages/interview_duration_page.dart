@@ -12,6 +12,7 @@ class InterviewDurationPage extends StatefulWidget {
 class _InterviewDurationPageState extends State<InterviewDurationPage> {
   double _sliderValue = 10.0;
   String? _selectedSession;
+  int _testingQuestionCount = 3;
 
   List<Map<String, dynamic>> _jobs = [];
   int? _selectedJobId;
@@ -209,6 +210,18 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
                       duration: '30 min',
                       value: 'full',
                     ),
+                    const SizedBox(height: 16),
+                    _buildSessionCard(
+                      title: 'Testing',
+                      questions: '1-5 Questions',
+                      description: 'Choose a custom short test',
+                      duration: 'Test',
+                      value: 'testing',
+                    ),
+                    if (_selectedSession == 'testing') ...[
+                      const SizedBox(height: 12),
+                      _buildTestingQuestionSelector(),
+                    ],
                     const SizedBox(height: 40),
                   ],
                 ),
@@ -455,8 +468,10 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
               _sliderValue = 10;
             } else if (value == 'standard') {
               _sliderValue = 15;
-            } else {
+            } else if (value == 'full') {
               _sliderValue = 30;
+            } else {
+              _sliderValue = 10;
             }
           }
         });
@@ -545,6 +560,88 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
     );
   }
 
+  Widget _buildTestingQuestionSelector() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE3F2FD)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Number of questions',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF4B5563),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: List.generate(5, (index) {
+              final count = index + 1;
+              final isSelected = _testingQuestionCount == count;
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: index == 4 ? 0 : 8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () {
+                      setState(() => _testingQuestionCount = count);
+                    },
+                    child: Container(
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? const Color(0xFF1E83FF)
+                            : const Color(0xFFF3F4F6),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isSelected
+                              ? const Color(0xFF1E83FF)
+                              : const Color(0xFFE5E7EB),
+                        ),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFF4B5563),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int _maxQuestionsForSelectedSession() {
+    switch (_selectedSession) {
+      case 'testing':
+        return _testingQuestionCount;
+      case 'quick':
+        return 5;
+      case 'full':
+        return 15;
+      case 'standard':
+      default:
+        return 10;
+    }
+  }
+
   Widget _buildNextButton(BuildContext context) {
     final isEnabled = _selectedSession != null && _selectedJobId != null;
     final buttonColor = isEnabled ? const Color(0xFF1E83FF) : Colors.grey[600]!;
@@ -572,6 +669,7 @@ class _InterviewDurationPageState extends State<InterviewDurationPage> {
                     builder: (context) => CameraAccessPage(
                       sessionLength: _selectedSession!,
                       positionId: _selectedJobId!,
+                      maxQuestions: _maxQuestionsForSelectedSession(),
                     ),
                   ),
                 );

@@ -8,11 +8,13 @@ import 'package:ai_interview/services/interview_service.dart';
 class InterviewPreparationPage extends StatefulWidget {
   final String sessionLength;
   final int positionId;
+  final int? maxQuestions;
 
   const InterviewPreparationPage({
     super.key,
     required this.sessionLength,
     required this.positionId,
+    this.maxQuestions,
   });
 
   @override
@@ -82,11 +84,30 @@ class _InterviewPreparationPageState extends State<InterviewPreparationPage>
     });
   }
 
+  int _maxQuestionsForSession(String sessionLength) {
+    if (widget.maxQuestions != null) {
+      return widget.maxQuestions!;
+    }
+
+    switch (sessionLength) {
+      case 'quick':
+        return 5;
+      case 'full':
+        return 15;
+      case 'testing':
+        return 3;
+      case 'standard':
+      default:
+        return 10;
+    }
+  }
+
   Future<void> _startSessionCreation() async {
     try {
       final res = await InterviewService.startSession(
         positionId: widget.positionId,
         sessionType: widget.sessionLength,
+        maxQuestions: _maxQuestionsForSession(widget.sessionLength),
       );
 
       if (mounted) {

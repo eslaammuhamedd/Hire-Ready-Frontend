@@ -7,11 +7,13 @@ import 'package:ai_interview/pages/camera/interview_preparation_page.dart';
 class CameraAccessPage extends StatefulWidget {
   final String sessionLength;
   final int positionId;
+  final int? maxQuestions;
 
   const CameraAccessPage({
     super.key,
     required this.sessionLength,
     required this.positionId,
+    this.maxQuestions,
   });
 
   @override
@@ -498,6 +500,7 @@ class _CameraAccessPageState extends State<CameraAccessPage> {
         builder: (context) => InterviewPreparationPage(
           sessionLength: widget.sessionLength,
           positionId: widget.positionId,
+          maxQuestions: widget.maxQuestions,
         ),
       ),
     );

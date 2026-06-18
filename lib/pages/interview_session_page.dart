@@ -241,8 +241,19 @@ class _InterviewSessionPageState extends State<InterviewSessionPage>
       _snack(uploaded['message'] ?? 'Could not upload answer');
       return;
     }
-    if (uploaded['warning'] != null) {
-      _snack('Saved, but: ${uploaded['warning']}');
+    final mediaStatus = uploaded['media_status'];
+    if (mediaStatus == 'processing') {
+      final processed = await _waitForMediaProcessing(answerId);
+      if (!mounted) return;
+      if (processed['success'] != true) {
+        _endSubmitting();
+        _snack(processed['message'] ?? 'Could not analyze answer');
+        return;
+      }
+    } else if (mediaStatus == 'error') {
+      _endSubmitting();
+      _snack('Could not analyze answer. Please try recording again.');
+      return;
     }
 
     final finalized = await InterviewService.finalizeAnswer(
@@ -257,6 +268,38 @@ class _InterviewSessionPageState extends State<InterviewSessionPage>
     }
     _endSubmitting();
     await _loadNextQuestion();
+  }
+
+  Future<Map<String, dynamic>> _waitForMediaProcessing(int answerId) async {
+    const maxAttempts = 60;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      final status = await InterviewService.getAnswerMediaStatus(
+        sessionId: widget.sessionId,
+        answerId: answerId,
+      );
+      if (!mounted) return {'success': false, 'message': 'Canceled'};
+      if (status['success'] != true) {
+        return status;
+      }
+
+      final mediaStatus = status['media_status'];
+      if (mediaStatus == 'done') {
+        return {'success': true};
+      }
+      if (mediaStatus == 'error') {
+        return {
+          'success': false,
+          'message': 'Could not analyze answer. Please try recording again.',
+        };
+      }
+
+      await Future.delayed(const Duration(seconds: 2));
+    }
+
+    return {
+      'success': false,
+      'message': 'Analysis is taking too long. Please try again in a moment.',
+    };
   }
 
   Future<void> _completeAndGoToFeedback() async {

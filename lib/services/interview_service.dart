@@ -385,9 +385,12 @@ class InterviewService {
       final res = await http.Response.fromStream(streamed);
       final body = jsonDecode(res.body);
 
-      if (res.statusCode == 200 && body is Map<String, dynamic>) {
+      if ((res.statusCode == 200 || res.statusCode == 202) &&
+          body is Map<String, dynamic>) {
         return {
           'success': true,
+          'answer_id': body['answer_id'] ?? answerId,
+          'media_status': body['media_status'],
           'transcript': body['transcript'] ?? '',
           'metrics': body['metrics'],
           'warning': body['warning'],
@@ -403,6 +406,38 @@ class InterviewService {
       return {
         'success': false,
         'message': 'Connection lost — check your network and try again.',
+      };
+    }
+  }
+
+  // GET /sessions/<id>/answers/<answer_id>/media/status
+  static Future<Map<String, dynamic>> getAnswerMediaStatus({
+    required int sessionId,
+    required int answerId,
+  }) async {
+    try {
+      final res = await ApiService.get(
+        '/sessions/$sessionId/answers/$answerId/media/status',
+      );
+      final body = jsonDecode(res.body);
+      if (res.statusCode == 200 && body is Map<String, dynamic>) {
+        return {
+          'success': true,
+          'answer_id': body['answer_id'] ?? answerId,
+          'media_status': body['media_status'],
+          'metrics': body['metrics'],
+        };
+      }
+      return {
+        'success': false,
+        'message': (body is Map<String, dynamic>)
+            ? (body['message'] ?? 'Could not check analysis status')
+            : 'Could not check analysis status',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Connection lost â€” check your network and try again.',
       };
     }
   }
